@@ -115,7 +115,7 @@
   let current = 'match';
 
   // ---------- вкладки ----------
-  const TABS = ['match', 'editor', 'upload', 'listen'];
+  const TABS = ['match', 'editor', 'library', 'upload', 'listen'];
   function showTab(name, fromHash) {
     if (TABS.indexOf(name) < 0) name = 'match';
     current = name;

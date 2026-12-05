@@ -38,6 +38,7 @@
   <nav class="tabs" role="tablist" aria-label="Разделы">
     <button type="button" role="tab" id="tabbtn-match" aria-controls="tab-match" aria-selected="true" data-tab="match" data-i18n="tab_match">Подгонка</button>
     <button type="button" role="tab" id="tabbtn-editor" aria-controls="tab-editor" aria-selected="false" tabindex="-1" data-tab="editor" data-i18n="tab_editor">Редактор</button>
+    <button type="button" role="tab" id="tabbtn-library" aria-controls="tab-library" aria-selected="false" tabindex="-1" data-tab="library" data-i18n="tab_library">Библиотека</button>
     <button type="button" role="tab" id="tabbtn-upload" aria-controls="tab-upload" aria-selected="false" tabindex="-1" data-tab="upload" data-i18n="tab_upload">Загрузить мешап</button>
     <button type="button" role="tab" id="tabbtn-listen" aria-controls="tab-listen" aria-selected="false" tabindex="-1" data-tab="listen" data-i18n="tab_listen">Мешапы</button>
   </nav>
@@ -264,6 +265,14 @@
     <p class="hint" data-i18n="ed_hint"></p>
   </div>
 
+  <div id="tab-library" class="panel" role="tabpanel" aria-labelledby="tabbtn-library" hidden>
+    <h2 data-i18n="lib_title">Библиотека</h2>
+    <p class="hint" data-i18n="lib_hint"></p>
+    <p class="notice" id="lib-warn" data-i18n="lib_no_idb" hidden></p>
+    <p class="notice" id="lib-empty" data-i18n="lib_empty">Пока пусто.</p>
+    <div class="lib-list" id="lib-list"></div>
+  </div>
+
   <div id="tab-upload" class="panel" role="tabpanel" aria-labelledby="tabbtn-upload" hidden>
     <h2 data-i18n="up_title">Загрузить мешап</h2>
     <div id="up-gate" class="notice" hidden></div>
@@ -328,6 +337,7 @@
 <script src="audio-out.js"></script>
 <script src="mascot.js"></script>
 <script src="mascot-hd.js"></script>
+<script src="library.js"></script>
 <script src="editor.js"></script>
 <script src="app.js"></script>
 <script src="intro.js"></script>

@@ -11,6 +11,7 @@
       tab_editor: 'Редактор', ed_title: 'Редактор мэшапа', ed_export_btn: 'Экспорт',
       ed_hint: 'Тяните таймлайн, чтобы двигать курсор. Коснитесь клипа, чтобы выбрать его: потом его можно двигать (в том числе на другую дорожку) и обрезать за края. Щипок или Ctrl+колесо: масштаб. Пробел: плей, S: разрезать, Delete: удалить, Ctrl+Z: отмена.',
       ed_empty: 'Добавьте звук: каждый файл станет клипом на таймлайне.',
+      ed_title_lbl: 'Название мэшапа', ed_to_lib_chk: 'Сохранять в библиотеку', ed_to_lib: 'В библиотеку', ed_saved_lib: 'Сохранено в библиотеку.',
       ed_env_title: 'Громкость', ed_env_hint: 'Выберите клип, чтобы менять громкость по точкам.', ed_env_add: '+ Точка', ed_env_del: 'Удалить точку', ed_env_reset: 'Сбросить',
       ed_t_add: 'Добавить', ed_t_project: 'Проект', ed_t_export: 'Экспорт', ed_t_back: 'Назад', ed_t_split: 'Разрезать', ed_t_vol: 'Громкость', ed_t_fade: 'Плавность', ed_t_speed: 'Темп', ed_t_pitch: 'Питч', ed_t_dup: 'Копия', ed_t_del: 'Удалить',
       ed_mute: 'Заглушить дорожку', ed_sh_close: 'Закрыть',
@@ -32,6 +33,7 @@
       tab_editor: 'Editor', ed_title: 'Mashup editor', ed_export_btn: 'Export',
       ed_hint: 'Drag the timeline to move the cursor. Tap a clip to select it: then move it (also to another track) and trim by the edges. Pinch or Ctrl+wheel: zoom. Space: play, S: split, Delete: remove, Ctrl+Z: undo.',
       ed_empty: 'Add audio: each file becomes a clip on the timeline.',
+      ed_title_lbl: 'Mashup title', ed_to_lib_chk: 'Save to the library', ed_to_lib: 'To the library', ed_saved_lib: 'Saved to the library.',
       ed_env_title: 'Volume', ed_env_hint: 'Select a clip to shape its volume with points.', ed_env_add: '+ Point', ed_env_del: 'Delete point', ed_env_reset: 'Reset',
       ed_t_add: 'Add', ed_t_project: 'Project', ed_t_export: 'Export', ed_t_back: 'Back', ed_t_split: 'Split', ed_t_vol: 'Volume', ed_t_fade: 'Fade', ed_t_speed: 'Tempo', ed_t_pitch: 'Pitch', ed_t_dup: 'Copy', ed_t_del: 'Delete',
       ed_mute: 'Mute track', ed_sh_close: 'Close',
@@ -657,11 +659,20 @@
       const r = el('div', 'ce-row'); r.append(el('label', '', '<span>' + t('ed_fmt') + '</span>'), fmtSel);
       const ck = el('label', 'ce-check', '<input type="checkbox" id="ed-norm"> <span>' + t('ed_norm') + '</span>');
       ck.querySelector('input').checked = exportNorm; ck.querySelector('input').addEventListener('change', (e) => { exportNorm = e.target.checked; });
-      g.append(r, ck);
+      const tr = el('div', 'ce-row'); tr.append(el('label', '', '<span>' + t('ed_title_lbl') + '</span>'));
+      const ti = el('input'); ti.type = 'text'; ti.id = 'ed-title'; ti.maxLength = 80;
+      if (!titleManual) titleText = autoTitle();
+      ti.value = titleText;
+      ti.addEventListener('input', () => { titleText = ti.value; titleManual = ti.value.trim() !== '' && ti.value !== autoTitle(); });
+      tr.appendChild(ti);
+      const lk = el('label', 'ce-check', '<input type="checkbox" id="ed-lib"> <span>' + t('ed_to_lib_chk') + '</span>');
+      lk.querySelector('input').checked = exportLib; lk.querySelector('input').addEventListener('change', (e) => { exportLib = e.target.checked; });
+      g.append(tr, r, ck, lk);
       const btns = el('div', 'ce-btns');
       const dl = el('button', 'ce-btn main', t('ed_save')); dl.type = 'button'; dl.id = 'ed-save'; dl.addEventListener('click', () => exportRun('download'));
       const up = el('button', 'ce-btn', t('ed_to_upload')); up.type = 'button'; up.id = 'ed-to-upload'; up.addEventListener('click', () => exportRun('upload'));
-      btns.append(dl, up);
+      const lb = el('button', 'ce-btn', t('ed_to_lib')); lb.type = 'button'; lb.id = 'ed-to-lib'; lb.addEventListener('click', () => exportRun('library'));
+      btns.append(dl, up, lb);
       box.append(g, btns);
     }
     box.appendChild(status);
@@ -679,7 +690,13 @@
     });
     return b;
   }
-  let exportFmt = 'mp3', exportNorm = true;
+  let exportFmt = 'mp3', exportNorm = true, exportLib = true, titleManual = false, titleText = '';
+  function autoTitle() {
+    const items = [];
+    P.lanes.forEach((l) => l.clips.forEach((c) => { const s = source(c.src); if (s) items.push([c.start, s.name]); }));
+    items.sort((a, b) => a[0] - b[0]);
+    return self.MashaperLibrary.titleFor(items.map((x) => x[1]));
+  }
 
   function updateBar() {
     $('ed-play').innerHTML = playing ? svgPause : svgPlay;
@@ -1000,17 +1017,25 @@
     setStatus(t('ed_encoding')); await tick();
     const blob = exportFmt === 'wav' ? Out.encodeWav(r.ch, SR) : await Out.encodeMp3(r.ch, SR, (f) => setStatus(t('ed_encoding') + ' ' + Math.round(f * 100) + '%'));
     setStatus(t('ed_exported', r.peak > 0 ? (20 * Math.log10(r.peak)).toFixed(1) : '−∞'), 'ok');
-    return { blob, ext: exportFmt };
+    return { blob, ext: exportFmt, duration: r.ch[0].length / SR };
   }
   async function exportRun(kind) {
     if (busy) return;
     busy = true;
-    ['ed-save', 'ed-to-upload'].forEach((id) => { const b = $(id); if (b) b.disabled = true; });
+    ['ed-save', 'ed-to-upload', 'ed-to-lib'].forEach((id) => { const b = $(id); if (b) b.disabled = true; });
     try {
       pause();
-      const { blob, ext } = await exportBlob();
-      const name = 'mashup.' + ext;
-      if (kind === 'download') {
+      const { blob, ext, duration } = await exportBlob();
+      const title = (titleText.trim() || autoTitle());
+      const name = self.MashaperLibrary.safeName(title) + '.' + ext;
+      if (kind === 'library' || exportLib) {
+        const srcNames = []; const used = new Set();
+        P.lanes.forEach((l) => l.clips.forEach((c) => { used.add(c.src); }));
+        P.sources.forEach((s) => { if (used.has(s.id)) srcNames.push(s.name); });
+        await self.MashaperLibrary.add({ title, blob, ext, duration, bpm: P.bpm, key: P.keyTonic >= 0 ? A.keyName({ tonic: P.keyTonic, mode: P.keyMode }) : '', sources: srcNames });
+        setStatus(t('ed_saved_lib'), 'ok');
+      }
+      if (kind === 'library') { /* только сохранение */ } else if (kind === 'download') {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob); a.download = name;
         document.body.appendChild(a); a.click(); a.remove();
@@ -1023,7 +1048,7 @@
       }
     } catch (e) { setStatus(e && e.message ? e.message : String(e), 'bad'); }
     busy = false;
-    ['ed-save', 'ed-to-upload'].forEach((id) => { const b = $(id); if (b) b.disabled = false; });
+    ['ed-save', 'ed-to-upload', 'ed-to-lib'].forEach((id) => { const b = $(id); if (b) b.disabled = false; });
   }
 
   self.MashaperEditor = { P, addFiles, split, draw, play, pause, undo, redo, exportBlob, openSheet, setPps: (v) => { pps = v; draw(); }, setPlayhead: (v) => { playhead = v; draw(); }, getPlayhead: () => playhead, matchKey, shift, stretch, source, analyzeSource, envAt, setSelClip: (id) => { P.selClip = id; refresh(); } };
