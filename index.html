@@ -37,6 +37,7 @@
 
   <nav class="tabs" role="tablist" aria-label="Разделы">
     <button type="button" role="tab" id="tabbtn-match" aria-controls="tab-match" aria-selected="true" data-tab="match" data-i18n="tab_match">Подгонка</button>
+    <button type="button" role="tab" id="tabbtn-editor" aria-controls="tab-editor" aria-selected="false" tabindex="-1" data-tab="editor" data-i18n="tab_editor">Редактор</button>
     <button type="button" role="tab" id="tabbtn-upload" aria-controls="tab-upload" aria-selected="false" tabindex="-1" data-tab="upload" data-i18n="tab_upload">Загрузить мешап</button>
     <button type="button" role="tab" id="tabbtn-listen" aria-controls="tab-listen" aria-selected="false" tabindex="-1" data-tab="listen" data-i18n="tab_listen">Мешапы</button>
   </nav>
@@ -180,6 +181,95 @@
 
   </div>
 
+  <div id="tab-editor" class="panel" role="tabpanel" aria-labelledby="tabbtn-editor" hidden>
+    <h2 data-i18n="ed_title">Редактор мэшапа</h2>
+    <p class="hint" data-i18n="ed_hint"></p>
+    <div class="ed-bar">
+      <label class="btn small ed-add" for="ed-files" data-i18n="ed_add">Добавить дорожки из файлов</label>
+      <input type="file" id="ed-files" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" multiple hidden>
+      <div class="ed-transport">
+        <button type="button" id="ed-stop" class="btn small" title="В начало" aria-label="В начало">⏮</button>
+        <button type="button" id="ed-play" class="btn small" title="Играть" aria-label="Играть">▶</button>
+        <output id="ed-time" class="ed-time">0:00.0 / 0:00.0</output>
+        <button type="button" id="ed-undo" class="btn small" data-i18n-title="ed_undo" title="Отменить" aria-label="Отменить">↶</button>
+        <button type="button" id="ed-redo" class="btn small" title="Вернуть" aria-label="Вернуть">↷</button>
+        <button type="button" id="ed-zout" class="btn small" title="Отдалить" aria-label="Отдалить">−</button>
+        <button type="button" id="ed-zin" class="btn small" title="Приблизить" aria-label="Приблизить">+</button>
+      </div>
+    </div>
+    <div class="ed-proj">
+      <div class="field"><label for="ed-bpm" data-i18n="ed_bpm">BPM проекта</label><input id="ed-bpm" type="text" inputmode="decimal" value="140"></div>
+      <div class="field"><label for="ed-grid" data-i18n="ed_grid">Сетка</label>
+        <select id="ed-grid">
+          <option value="0" data-i18n="ed_grid_off">Выкл</option>
+          <option value="4" data-i18n="ed_grid_bar">Такт</option>
+          <option value="1" selected data-i18n="ed_grid_beat">Доля</option>
+          <option value="0.5" data-i18n="ed_grid_half">1/2 доли</option>
+          <option value="0.25" data-i18n="ed_grid_q">1/4 доли</option>
+        </select></div>
+      <div class="field"><label for="ed-key" data-i18n="ed_key">Тональность проекта</label><select id="ed-key"></select></div>
+      <div class="field"><label for="ed-cents" data-i18n="ed_cents">Центы</label><input id="ed-cents" type="text" inputmode="numeric" value="0"></div>
+      <div class="field"><label for="ed-master" data-i18n="ed_master">Громкость, дБ</label><input id="ed-master" type="text" inputmode="decimal" value="0"></div>
+    </div>
+    <p class="notice" id="ed-empty" data-i18n="ed_empty">Пока пусто. Добавьте файлы, и каждый станет отдельной дорожкой.</p>
+    <div class="ed-wrap" id="ed-wrap" hidden>
+      <div class="ed-heads" id="ed-heads"></div>
+      <div class="ed-stage"><canvas id="ed-canvas" class="ed-canvas"></canvas></div>
+    </div>
+    <input type="range" id="ed-scroll" class="ed-scroll" min="0" max="60" step="0.1" value="0" aria-label="Прокрутка">
+    <p class="status" id="ed-status" role="status"></p>
+    <div class="ed-panels">
+      <section class="ed-card">
+        <h3 data-i18n="ed_clip">Клип</h3>
+        <p class="hint" id="ed-clip-none" data-i18n="ed_clip_none">Выберите клип на таймлайне.</p>
+        <div id="ed-clip-box" hidden>
+          <div class="ed-grid3">
+            <div class="field"><label for="ed-gain" data-i18n="ed_gain">Громкость клипа, дБ</label><input id="ed-gain" type="text" inputmode="decimal"></div>
+            <div class="field"><label for="ed-fi" data-i18n="ed_fi">Нарастание, с</label><input id="ed-fi" type="text" inputmode="decimal"></div>
+            <div class="field"><label for="ed-fo" data-i18n="ed_fo">Затухание, с</label><input id="ed-fo" type="text" inputmode="decimal"></div>
+          </div>
+          <div class="ed-row">
+            <button type="button" id="ed-split" class="btn small" data-i18n="ed_split">Разрезать в курсоре</button>
+            <button type="button" id="ed-dup" class="btn small" data-i18n="ed_dup">Дублировать</button>
+            <button type="button" id="ed-del" class="btn small danger" data-i18n="ed_del">Удалить клип</button>
+          </div>
+        </div>
+      </section>
+      <section class="ed-card">
+        <h3 data-i18n="ed_track">Дорожка</h3>
+        <p class="hint" id="ed-track-none" data-i18n="ed_track_none">Выберите дорожку.</p>
+        <div id="ed-track-box" hidden>
+          <p class="ed-tname"><strong id="ed-tname"></strong> <span id="ed-tinfo" class="hint"></span></p>
+          <button type="button" id="ed-analyze" class="btn small" data-i18n="ed_analyze">Определить тональность и BPM</button>
+          <div class="ed-grid3">
+            <div class="field"><label for="ed-semis" data-i18n="ed_semis">Питч, полутонов</label><input id="ed-semis" type="text" inputmode="decimal" value="0"></div>
+            <div class="ed-row ed-btncol"><button type="button" id="ed-apply-pitch" class="btn small" data-i18n="ed_apply_pitch">Применить питч</button>
+              <button type="button" id="ed-to-key" class="btn small" data-i18n="ed_to_key">Подогнать под тональность проекта</button></div>
+          </div>
+          <div class="ed-grid3">
+            <div class="field"><label for="ed-factor" data-i18n="ed_factor">Множитель темпа</label><input id="ed-factor" type="text" inputmode="decimal" value="1"></div>
+            <div class="ed-row ed-btncol"><button type="button" id="ed-apply-speed" class="btn small" data-i18n="ed_apply_speed">Применить множитель</button>
+              <button type="button" id="ed-apply-bpm" class="btn small" data-i18n="ed_apply_bpm">Подогнать под BPM проекта</button></div>
+          </div>
+          <button type="button" id="ed-reset" class="btn small" data-i18n="ed_reset">Сбросить обработку</button>
+          <p class="status" id="ed-tstatus" role="status"></p>
+        </div>
+      </section>
+    </div>
+    <section class="ed-card">
+      <h3 data-i18n="ed_export">Сохранить мэшап</h3>
+      <div class="ed-row">
+        <div class="field"><label for="ed-fmt" data-i18n="ed_fmt">Формат</label><select id="ed-fmt"><option value="mp3">MP3</option><option value="wav">WAV</option></select></div>
+        <label class="ed-check"><input type="checkbox" id="ed-norm" checked> <span data-i18n="ed_norm">Не допускать клиппинга</span></label>
+      </div>
+      <div class="ed-row">
+        <button type="button" id="ed-save" class="primary" data-i18n="ed_save">Скачать</button>
+        <button type="button" id="ed-to-upload" class="btn" data-i18n="ed_to_upload">Отправить в «Загрузить мешап»</button>
+      </div>
+      <p class="status" id="ed-estatus" role="status"></p>
+    </section>
+  </div>
+
   <div id="tab-upload" class="panel" role="tabpanel" aria-labelledby="tabbtn-upload" hidden>
     <h2 data-i18n="up_title">Загрузить мешап</h2>
     <div id="up-gate" class="notice" hidden></div>
@@ -244,6 +334,7 @@
 <script src="audio-out.js"></script>
 <script src="mascot.js"></script>
 <script src="mascot-hd.js"></script>
+<script src="editor.js"></script>
 <script src="app.js"></script>
 <script src="intro.js"></script>
 <script src="community.js"></script>

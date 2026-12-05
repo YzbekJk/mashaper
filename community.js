@@ -115,7 +115,7 @@
   let current = 'match';
 
   // ---------- вкладки ----------
-  const TABS = ['match', 'upload', 'listen'];
+  const TABS = ['match', 'editor', 'upload', 'listen'];
   function showTab(name, fromHash) {
     if (TABS.indexOf(name) < 0) name = 'match';
     current = name;
@@ -129,6 +129,7 @@
     if (!fromHash) {
       try { history.replaceState(null, '', name === 'match' ? location.pathname + location.search : '#' + name); } catch (e) { /* ок */ }
     }
+    window.dispatchEvent(new CustomEvent('tabshow', { detail: name }));
     if (name === 'listen' && !feed.loaded && sb) loadFeed(true);
     if (name === 'upload') renderUpload();
     if (name === 'listen') renderFeedGate();
