@@ -333,7 +333,7 @@
 
   function baseName(n) { return n.replace(/\.[^.]+$/, ''); }
 
-  function addOutput(title, note, fileBase, chs, sr) {
+  function addOutput(title, note, fileBase, chs, sr, box) {
     const wav = Out.encodeWav(chs, sr);
     const url = URL.createObjectURL(wav);
     objectUrls.push(url);
@@ -363,8 +363,9 @@
     });
     btns.append(dl, mp3);
     card.append(h, p, audio, btns);
-    $('outputs').appendChild(card);
+    (box || $('outputs')).appendChild(card);
   }
+  self.MashaperAddOutput = addOutput;
 
   $('run').addEventListener('click', () => {
     hideResults();

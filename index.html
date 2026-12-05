@@ -43,6 +43,40 @@
   </nav>
 
   <div id="tab-match" class="panel" role="tabpanel" aria-labelledby="tabbtn-match">
+    <div class="modes" role="group" aria-label="Режим">
+      <button type="button" class="btn small" id="mode-btn-two" aria-pressed="true" data-i18n="mode_two">Две песни</button>
+      <button type="button" class="btn small" id="mode-btn-one" aria-pressed="false" data-i18n="mode_one">Один файл</button>
+    </div>
+    <div id="mode-one" class="mode-one" hidden>
+      <p class="lead" data-i18n="one_lead">Знаете, на какую тональность и BPM нужно подогнать? Загрузите один файл и укажите их. Можно указать что-то одно.</p>
+      <article class="song" id="song-one">
+        <label class="pick" for="file-one">
+          <input type="file" id="file-one" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac">
+          <span class="pick-name" id="name-one" data-i18n="pick">Выбрать файл</span>
+        </label>
+        <p class="status" id="status-one" role="status"></p>
+        <div class="fields" id="fields-one" hidden>
+          <p class="hint" id="found-one"></p>
+          <div class="one-grid">
+            <div class="field"><label for="skey-one" data-i18n="one_skey">Тональность файла</label><select id="skey-one"></select></div>
+            <div class="field"><label for="scents-one" data-i18n="one_scents">Строй файла, центы</label><input id="scents-one" type="text" inputmode="numeric" placeholder="авто" data-i18n-ph="cents_ph" autocomplete="off"></div>
+            <div class="field"><label for="sbpm-one" data-i18n="one_sbpm">BPM файла</label><input id="sbpm-one" type="text" inputmode="decimal" autocomplete="off"></div>
+          </div>
+          <h3 class="one-h" data-i18n="one_target">Нужно подогнать до</h3>
+          <div class="one-grid">
+            <div class="field"><label for="tkey-one" data-i18n="one_tkey">Тональность</label><select id="tkey-one"></select></div>
+            <div class="field"><label for="tcents-one" data-i18n="one_tcents">Строй, центы</label><input id="tcents-one" type="text" inputmode="numeric" placeholder="0" autocomplete="off"></div>
+            <div class="field"><label for="tbpm-one" data-i18n="one_tbpm">BPM</label><input id="tbpm-one" type="text" inputmode="decimal" placeholder="—" autocomplete="off"></div>
+          </div>
+          <button type="button" id="run-one" class="primary" data-i18n="run">Подогнать</button>
+          <div class="progress" id="prog-one" hidden><div class="progress-label" id="proglab-one"></div><progress id="progbar-one" max="1" value="0"></progress></div>
+          <div id="err-one" class="error" role="alert" hidden></div>
+          <ul class="plan" id="plan-one"></ul>
+          <div class="outputs" id="out-one"></div>
+        </div>
+      </article>
+    </div>
+    <div id="mode-two">
     <p class="lead" data-i18n="lead">Загрузите GD Song и обычную песню. Мэшапер подгонит тональность GD Song и темп обычной песни.</p>
   <section class="songs" aria-label="Песни">
     <article class="song" id="song-gd">
@@ -179,6 +213,7 @@
     <div class="outputs" id="outputs"></div>
   </section>
 
+    </div>
   </div>
 
   <div id="tab-editor" class="panel" role="tabpanel" aria-labelledby="tabbtn-editor" hidden>
@@ -338,6 +373,7 @@
 <script src="app.js"></script>
 <script src="intro.js"></script>
 <script src="community.js"></script>
+<script src="single.js"></script>
 <script src="clicker.js"></script>
 </body>
 </html>
