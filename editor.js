@@ -1,4 +1,4 @@
-/* Мэшапер: редактор мэшапа (дорожки, клипы, питч/темп, экспорт). Всё считается в браузере. */
+/* Мэшапер: редактор мэшапа в стиле CapCut, только звук. Всё считается в браузере. */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
@@ -8,73 +8,86 @@
 
   I18n.extend({
     ru: {
-      tab_editor: 'Редактор', ed_title: 'Редактор мэшапа',
-      ed_hint: 'Добавьте дорожки (GD Song, песню, голос), двигайте и режьте клипы, подгоняйте питч и темп, потом сохраните мэшап. Пробел: плей/пауза, S: разрезать, Delete: удалить, Ctrl+Z: отмена.',
-      ed_add: 'Добавить дорожки из файлов', ed_bpm: 'BPM проекта', ed_grid: 'Сетка', ed_grid_off: 'Выкл', ed_grid_bar: 'Такт', ed_grid_beat: 'Доля', ed_grid_half: '1/2 доли', ed_grid_q: '1/4 доли',
-      ed_key: 'Тональность проекта', ed_key_none: 'Не задана', ed_cents: 'Центы', ed_master: 'Громкость, дБ',
-      ed_undo: 'Отменить', ed_redo: 'Вернуть', ed_zoom_in: 'Приблизить', ed_zoom_out: 'Отдалить',
-      ed_empty: 'Пока пусто. Добавьте файлы, и каждый станет отдельной дорожкой.',
-      ed_play: 'Играть', ed_pause: 'Пауза', ed_stop: 'В начало',
-      ed_mute: 'Заглушить', ed_solo: 'Только эта', ed_del_track: 'Удалить дорожку', ed_vol: 'Громкость дорожки',
-      ed_clip: 'Клип', ed_clip_none: 'Выберите клип на таймлайне.', ed_gain: 'Громкость клипа, дБ', ed_fi: 'Нарастание, с', ed_fo: 'Затухание, с',
-      ed_split: 'Разрезать в курсоре', ed_dup: 'Дублировать', ed_del: 'Удалить клип',
-      ed_track: 'Дорожка', ed_track_none: 'Выберите дорожку.', ed_analyze: 'Определить тональность и BPM',
-      ed_analyzing: 'Анализирую…', ed_found: (k, b) => 'Найдено: ' + k + ', ' + b,
-      ed_keyless: 'без тональности', ed_nobpm: 'BPM не определён',
-      ed_semis: 'Питч, полутонов', ed_apply_pitch: 'Применить питч', ed_to_key: 'Подогнать под тональность проекта',
-      ed_speed: 'Темп, BPM дорожки → нужный', ed_apply_bpm: 'Подогнать под BPM проекта', ed_factor: 'Множитель темпа', ed_apply_speed: 'Применить множитель',
-      ed_reset: 'Сбросить обработку', ed_busy: 'Обработка…', ed_done: 'Готово.',
-      ed_need_analyze: 'Сначала определите тональность и BPM дорожки.', ed_need_key: 'Задайте тональность проекта.', ed_mode_mismatch: 'Мажор и минор не смешиваются: у дорожки ',
-      ed_keyless_track: 'У дорожки нет тональности, сдвигать нечего.',
+      tab_editor: 'Редактор', ed_title: 'Редактор мэшапа', ed_export_btn: 'Экспорт',
+      ed_hint: 'Тяните таймлайн, чтобы двигать курсор. Коснитесь клипа, чтобы выбрать его: потом его можно двигать (в том числе на другую дорожку) и обрезать за края. Щипок или Ctrl+колесо: масштаб. Пробел: плей, S: разрезать, Delete: удалить, Ctrl+Z: отмена.',
+      ed_empty: 'Добавьте звук: каждый файл станет клипом на таймлайне.',
+      ed_t_add: 'Добавить', ed_t_project: 'Проект', ed_t_export: 'Экспорт', ed_t_back: 'Назад', ed_t_split: 'Разрезать', ed_t_vol: 'Громкость', ed_t_fade: 'Плавность', ed_t_speed: 'Темп', ed_t_pitch: 'Питч', ed_t_dup: 'Копия', ed_t_del: 'Удалить',
+      ed_mute: 'Заглушить дорожку', ed_sh_close: 'Закрыть',
+      ed_vol: 'Громкость клипа', ed_fi: 'Нарастание', ed_fo: 'Затухание',
+      ed_speed_t: 'Темп (множитель)', ed_pitch_t: 'Питч, полутонов', ed_apply: 'Применить', ed_reset: 'Сбросить обработку',
+      ed_to_bpm: 'Под BPM проекта', ed_to_key: 'Под тональность проекта', ed_analyze: 'Определить ключ и BPM',
+      ed_proj_bpm: 'BPM проекта', ed_proj_grid: 'Сетка', ed_grid_off: 'Выкл', ed_grid_bar: 'Такт', ed_grid_beat: 'Доля', ed_grid_half: '1/2 доли', ed_grid_q: '1/4 доли',
+      ed_proj_key: 'Тональность проекта', ed_key_none: 'Не задана', ed_proj_cents: 'Центы', ed_proj_master: 'Общая громкость, дБ',
+      ed_fmt: 'Формат', ed_norm: 'Не допускать клиппинга', ed_save: 'Скачать', ed_to_upload: 'В «Загрузить мешап»',
+      ed_analyzing: 'Анализирую…', ed_found: (k, b) => 'Найдено: ' + k + ', ' + b, ed_keyless: 'без тональности', ed_nobpm: 'BPM не определён',
+      ed_busy: 'Обработка…', ed_done: 'Готово.',
+      ed_need_key: 'Задайте тональность проекта (вкладка «Проект»).', ed_mode_mismatch: 'Мажор и минор не смешиваются: у файла ', ed_keyless_track: 'У файла нет тональности, сдвигать нечего.',
       ed_shift_done: (s) => 'Питч сдвинут на ' + s + ' полутона.', ed_speed_done: (f) => 'Темп изменён, множитель ' + f + '.',
-      ed_export: 'Сохранить мэшап', ed_fmt: 'Формат', ed_norm: 'Не допускать клиппинга', ed_save: 'Скачать', ed_to_upload: 'Отправить в «Загрузить мешап»',
       ed_rendering: 'Собираю мэшап…', ed_encoding: 'Кодирую…', ed_exported: (p) => 'Готово. Пик: ' + p + ' дБ.',
-      ed_no_clips: 'На таймлайне нет клипов.', ed_decode_fail: (n) => 'Не удалось прочитать файл: ' + n,
-      ed_no_audio: 'Браузер не поддерживает работу со звуком.', ed_too_long: 'Мэшап длиннее 15 минут, такое не собираем.',
-      ed_unnamed: 'Дорожка', ed_cut: 'Клип', ed_tt: (a, b) => a + ' / ' + b,
+      ed_no_clips: 'На таймлайне нет клипов.', ed_decode_fail: (n) => 'Не удалось прочитать файл: ' + n, ed_no_audio: 'Браузер не поддерживает работу со звуком.', ed_too_long: 'Мэшап длиннее 15 минут, такое не собираем.',
+      ed_src_note: 'Темп и питч применяются ко всему файлу этого клипа.', ed_proj_info: (b, k) => b + ' BPM' + (k ? ' · ' + k : ''), ed_tt: (a, b) => a + ' / ' + b,
     },
     en: {
-      tab_editor: 'Editor', ed_title: 'Mashup editor',
-      ed_hint: 'Add tracks (GD Song, song, vocals), move and cut clips, match pitch and tempo, then save the mashup. Space: play/pause, S: split, Delete: remove, Ctrl+Z: undo.',
-      ed_add: 'Add tracks from files', ed_bpm: 'Project BPM', ed_grid: 'Grid', ed_grid_off: 'Off', ed_grid_bar: 'Bar', ed_grid_beat: 'Beat', ed_grid_half: '1/2 beat', ed_grid_q: '1/4 beat',
-      ed_key: 'Project key', ed_key_none: 'Not set', ed_cents: 'Cents', ed_master: 'Master, dB',
-      ed_undo: 'Undo', ed_redo: 'Redo', ed_zoom_in: 'Zoom in', ed_zoom_out: 'Zoom out',
-      ed_empty: 'Nothing here yet. Add files and each becomes its own track.',
-      ed_play: 'Play', ed_pause: 'Pause', ed_stop: 'To start',
-      ed_mute: 'Mute', ed_solo: 'Solo', ed_del_track: 'Delete track', ed_vol: 'Track volume',
-      ed_clip: 'Clip', ed_clip_none: 'Select a clip on the timeline.', ed_gain: 'Clip gain, dB', ed_fi: 'Fade in, s', ed_fo: 'Fade out, s',
-      ed_split: 'Split at cursor', ed_dup: 'Duplicate', ed_del: 'Delete clip',
-      ed_track: 'Track', ed_track_none: 'Select a track.', ed_analyze: 'Detect key and BPM',
-      ed_analyzing: 'Analyzing…', ed_found: (k, b) => 'Found: ' + k + ', ' + b,
-      ed_keyless: 'keyless', ed_nobpm: 'BPM not found',
-      ed_semis: 'Pitch, semitones', ed_apply_pitch: 'Apply pitch', ed_to_key: 'Match the project key',
-      ed_speed: 'Tempo, track BPM → target', ed_apply_bpm: 'Match the project BPM', ed_factor: 'Tempo factor', ed_apply_speed: 'Apply factor',
-      ed_reset: 'Reset processing', ed_busy: 'Processing…', ed_done: 'Done.',
-      ed_need_analyze: 'Detect the track’s key and BPM first.', ed_need_key: 'Set the project key.', ed_mode_mismatch: 'Major and minor are not mixed: the track is ',
-      ed_keyless_track: 'The track has no key, nothing to shift.',
+      tab_editor: 'Editor', ed_title: 'Mashup editor', ed_export_btn: 'Export',
+      ed_hint: 'Drag the timeline to move the cursor. Tap a clip to select it: then move it (also to another track) and trim by the edges. Pinch or Ctrl+wheel: zoom. Space: play, S: split, Delete: remove, Ctrl+Z: undo.',
+      ed_empty: 'Add audio: each file becomes a clip on the timeline.',
+      ed_t_add: 'Add', ed_t_project: 'Project', ed_t_export: 'Export', ed_t_back: 'Back', ed_t_split: 'Split', ed_t_vol: 'Volume', ed_t_fade: 'Fade', ed_t_speed: 'Tempo', ed_t_pitch: 'Pitch', ed_t_dup: 'Copy', ed_t_del: 'Delete',
+      ed_mute: 'Mute track', ed_sh_close: 'Close',
+      ed_vol: 'Clip volume', ed_fi: 'Fade in', ed_fo: 'Fade out',
+      ed_speed_t: 'Tempo (factor)', ed_pitch_t: 'Pitch, semitones', ed_apply: 'Apply', ed_reset: 'Reset processing',
+      ed_to_bpm: 'Match project BPM', ed_to_key: 'Match project key', ed_analyze: 'Detect key and BPM',
+      ed_proj_bpm: 'Project BPM', ed_proj_grid: 'Grid', ed_grid_off: 'Off', ed_grid_bar: 'Bar', ed_grid_beat: 'Beat', ed_grid_half: '1/2 beat', ed_grid_q: '1/4 beat',
+      ed_proj_key: 'Project key', ed_key_none: 'Not set', ed_proj_cents: 'Cents', ed_proj_master: 'Master volume, dB',
+      ed_fmt: 'Format', ed_norm: 'Prevent clipping', ed_save: 'Download', ed_to_upload: 'To “Upload a mashup”',
+      ed_analyzing: 'Analyzing…', ed_found: (k, b) => 'Found: ' + k + ', ' + b, ed_keyless: 'keyless', ed_nobpm: 'BPM not found',
+      ed_busy: 'Processing…', ed_done: 'Done.',
+      ed_need_key: 'Set the project key (“Project” tab).', ed_mode_mismatch: 'Major and minor are not mixed: the file is ', ed_keyless_track: 'The file has no key, nothing to shift.',
       ed_shift_done: (s) => 'Pitch shifted by ' + s + ' semitones.', ed_speed_done: (f) => 'Tempo changed, factor ' + f + '.',
-      ed_export: 'Save the mashup', ed_fmt: 'Format', ed_norm: 'Prevent clipping', ed_save: 'Download', ed_to_upload: 'Send to “Upload a mashup”',
       ed_rendering: 'Rendering…', ed_encoding: 'Encoding…', ed_exported: (p) => 'Done. Peak: ' + p + ' dB.',
-      ed_no_clips: 'No clips on the timeline.', ed_decode_fail: (n) => 'Could not read the file: ' + n,
-      ed_no_audio: 'This browser has no audio support.', ed_too_long: 'The mashup is longer than 15 minutes, we do not render that.',
-      ed_unnamed: 'Track', ed_cut: 'Clip', ed_tt: (a, b) => a + ' / ' + b,
+      ed_no_clips: 'No clips on the timeline.', ed_decode_fail: (n) => 'Could not read the file: ' + n, ed_no_audio: 'This browser has no audio support.', ed_too_long: 'The mashup is longer than 15 minutes, we do not render that.',
+      ed_src_note: 'Tempo and pitch apply to the whole file behind this clip.', ed_proj_info: (b, k) => b + ' BPM' + (k ? ' · ' + k : ''), ed_tt: (a, b) => a + ' / ' + b,
     },
   });
 
-  const LANE = 88, RULER = 28, BLOCK = 256;
-  const P = { bpm: 140, grid: 1, keyTonic: -1, keyMode: 'major', cents: 0, master: 0, tracks: [], selTrack: null, selClip: null };
-  let ctx = null, SR = 44100, uid = 1;
-  let pps = 40, scrollSec = 0, playhead = 0;
+  // ---------- иконки ----------
+  const IC = {
+    plus: 'M12 5v14M5 12h14',
+    split: 'M6 9a3 3 0 100-6 3 3 0 000 6zM6 21a3 3 0 100-6 3 3 0 000 6zM20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12',
+    vol: 'M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 010 7M19 5a9 9 0 010 14',
+    mute: 'M11 5L6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6',
+    fade: 'M3 20L21 4M3 20h18M3 20V4',
+    speed: 'M12 14l4-4M3.3 17a9 9 0 1117.4 0',
+    pitch: 'M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4',
+    dup: 'M9 9h11v11H9zM5 15H4V4h11v1',
+    del: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+    proj: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4',
+    exp: 'M12 4v11M7 11l5 5 5-5M5 20h14',
+    back: 'M15 5l-7 7 7 7',
+    undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
+    redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3',
+    start: 'M6 5v14M19 5L9 12l10 7z',
+    zin: 'M12 5v14M5 12h14',
+    zout: 'M5 12h14',
+    close: 'M6 9l6 6 6-6',
+  };
+  const svg = (name, cls) => '<svg viewBox="0 0 24 24" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '><path d="' + IC[name] + '"/></svg>';
+  const svgPlay = '<svg viewBox="0 0 24 24" class="fill" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
+  const svgPause = '<svg viewBox="0 0 24 24" class="fill" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+
+  const LANE = 66, RULER = 26, BLOCK = 256, HANDLE = 14;
+  const P = { bpm: 140, grid: 1, keyTonic: -1, keyMode: 'major', cents: 0, master: 0, sources: [], lanes: [], selClip: null };
+  let ctx = null, SR = 44100, uid = 1, bus = null, analyser = null;
+  let pps = 40, playhead = 0;
   let playing = false, playFrom = 0, playCtxT = 0, live = [], raf = 0;
-  let busy = false;
+  let busy = false, sheet = null, guide = null;
   const undoStack = [], redoStack = [];
-  const canvas = $('ed-canvas');
-  const g2 = canvas.getContext('2d');
+  const canvas = $('ed-canvas'), g2 = canvas.getContext('2d');
+  const viz = $('ed-viz'), gv = viz.getContext('2d');
 
   const dB = (x) => Math.pow(10, x / 20);
   const fmt = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60); return m + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
-  const say = (id, msg, cls) => { const el = $(id); el.textContent = msg || ''; el.className = 'status' + (cls ? ' ' + cls : ''); };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const num = (s) => parseFloat(String(s).trim().replace(',', '.'));
 
   function getCtx() {
     if (ctx) return ctx;
@@ -82,17 +95,23 @@
     if (!AC) throw new Error(t('ed_no_audio'));
     ctx = new AC();
     SR = ctx.sampleRate;
+    bus = ctx.createGain();
+    analyser = ctx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.75;
+    bus.connect(analyser); analyser.connect(ctx.destination);
     return ctx;
   }
 
   // ---------- модель ----------
-  function track(i) { return P.tracks.find((x) => x.id === i) || null; }
-  function selTrack() { return track(P.selTrack); }
-  function selClip() { const tr = selTrack(); return tr && tr.clips.find((c) => c.id === P.selClip) || null; }
-  function bufDur(tr) { return tr.buf.ch[0].length / SR; }
+  const source = (id) => P.sources.find((s) => s.id === id) || null;
+  function findClip(id) {
+    for (let i = 0; i < P.lanes.length; i++) { const c = P.lanes[i].clips.find((x) => x.id === id); if (c) return { cl: c, lane: P.lanes[i], row: i }; }
+    return null;
+  }
+  const selInfo = () => (P.selClip ? findClip(P.selClip) : null);
+  const bufDur = (s) => s.buf.ch[0].length / SR;
   function projectEnd() {
     let e = 0;
-    P.tracks.forEach((tr) => tr.clips.forEach((c) => { e = Math.max(e, c.start + c.dur); }));
+    P.lanes.forEach((l) => l.clips.forEach((c) => { e = Math.max(e, c.start + c.dur); }));
     return e;
   }
   function makePeaks(ch) {
@@ -107,39 +126,46 @@
     }
     return p;
   }
-  function setBuf(tr, ch) { tr.buf = { ch }; tr.peaks = makePeaks(ch); tr.ab = null; }
-  function audioBuf(tr) {
-    if (tr.ab) return tr.ab;
-    const c = getCtx(), n = tr.buf.ch[0].length;
-    const ab = c.createBuffer(tr.buf.ch.length, n, SR);
-    tr.buf.ch.forEach((x, i) => ab.copyToChannel(x, i));
-    return (tr.ab = ab);
+  function setBuf(s, ch) { s.buf = { ch }; s.peaks = makePeaks(ch); s.ab = null; }
+  function audioBuf(s) {
+    if (s.ab) return s.ab;
+    const c = getCtx(), ab = c.createBuffer(s.buf.ch.length, s.buf.ch[0].length, SR);
+    s.buf.ch.forEach((x, i) => ab.copyToChannel(x, i));
+    return (s.ab = ab);
   }
   function snapshot() {
     return {
-      sel: [P.selTrack, P.selClip],
-      tracks: P.tracks.map((tr) => Object.assign({}, tr, { clips: tr.clips.map((c) => Object.assign({}, c)), info: tr.info ? Object.assign({}, tr.info) : null })),
+      sel: P.selClip,
+      sources: P.sources.map((s) => Object.assign({}, s, { info: s.info ? Object.assign({}, s.info) : null })),
+      lanes: P.lanes.map((l) => Object.assign({}, l, { clips: l.clips.map((c) => Object.assign({}, c)) })),
     };
   }
   function restore(s) {
-    P.tracks = s.tracks.map((tr) => Object.assign({}, tr, { clips: tr.clips.map((c) => Object.assign({}, c)) }));
-    P.selTrack = s.sel[0]; P.selClip = s.sel[1];
-    if (!selTrack()) { P.selTrack = null; P.selClip = null; }
-    renderHeads(); updatePanels(); updateBar(); draw();
-    if (playing) restart();
+    P.sources = s.sources.map((x) => Object.assign({}, x));
+    P.lanes = s.lanes.map((l) => Object.assign({}, l, { clips: l.clips.map((c) => Object.assign({}, c)) }));
+    P.selClip = s.sel;
+    if (P.selClip && !findClip(P.selClip)) P.selClip = null;
+    refresh(); if (playing) restart();
   }
-  function pushUndo() { undoStack.push(snapshot()); if (undoStack.length > 100) undoStack.shift(); redoStack.length = 0; updateBar(); }
+  function pushUndo(s) { undoStack.push(s || snapshot()); if (undoStack.length > 100) undoStack.shift(); redoStack.length = 0; updateBar(); }
   function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); }
   function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); }
+  function dropEmptyLanes() { P.lanes = P.lanes.filter((l) => l.clips.length); }
+  function newLane() { const l = { id: uid++, mute: false, clips: [] }; P.lanes.push(l); return l; }
 
-  // ---------- сетка ----------
-  function gridStep() {
-    if (!P.grid) return 0;
-    return 60 / P.bpm * P.grid;
-  }
-  function snap(s) {
+  // ---------- сетка и прилипание ----------
+  const gridStep = () => (P.grid ? 60 / P.bpm * P.grid : 0);
+  function snapTime(s, skipId) {
+    const thr = 9 / pps;
+    let best = null, bd = thr;
+    const cand = [playhead, 0];
+    P.lanes.forEach((l) => l.clips.forEach((c) => { if (c.id !== skipId) { cand.push(c.start, c.start + c.dur); } }));
+    cand.forEach((v) => { const d = Math.abs(v - s); if (d < bd) { bd = d; best = v; } });
+    if (best !== null) { guide = best; return best; }
     const g = gridStep();
-    return g ? Math.round(s / g) * g : s;
+    if (g) { const v = Math.round(s / g) * g; if (Math.abs(v - s) < thr) { guide = v; return v; } }
+    guide = null;
+    return s;
   }
 
   // ---------- воспроизведение / сведение ----------
@@ -157,245 +183,356 @@
     pts.forEach((pt) => { if (pt[0] > skip) p.linearRampToValueAtTime(pt[1], when + pt[0] - skip); });
   }
   function schedule(c, dest, from, base, nodes) {
-    const solo = P.tracks.some((x) => x.solo);
     const master = c.createGain();
     master.gain.value = dB(P.master);
     master.connect(dest);
-    P.tracks.forEach((tr) => {
-      if (tr.mute || (solo && !tr.solo)) return;
-      const tg = c.createGain();
-      tg.gain.value = tr.gain;
-      tg.connect(master);
-      const ab = audioBuf(tr);
-      tr.clips.forEach((cl) => {
+    P.lanes.forEach((lane) => {
+      if (lane.mute) return;
+      lane.clips.forEach((cl) => {
         if (cl.start + cl.dur <= from) return;
+        const s = source(cl.src); if (!s) return;
         const skip = Math.max(0, from - cl.start), when = base + Math.max(0, cl.start - from);
-        const src = c.createBufferSource();
-        src.buffer = ab;
+        const node = c.createBufferSource();
+        node.buffer = audioBuf(s);
         const g = c.createGain();
         envelope(g.gain, when, skip, cl);
-        src.connect(g); g.connect(tg);
-        src.start(when, cl.off + skip, cl.dur - skip);
-        if (nodes) nodes.push(src);
+        node.connect(g); g.connect(master);
+        node.start(when, cl.off + skip, cl.dur - skip);
+        if (nodes) nodes.push(node);
       });
     });
-    return master;
   }
-  function curTime() { return playing ? playFrom + (ctx.currentTime - playCtxT) : playhead; }
-  function stopNodes() { live.forEach((n) => { try { n.stop(); } catch (e) { /* уже остановлен */ } try { n.disconnect(); } catch (e) { /* ок */ } }); live = []; }
+  const curTime = () => (playing ? playFrom + (ctx.currentTime - playCtxT) : playhead);
+  function stopNodes() { live.forEach((n) => { try { n.stop(); } catch (e) { /* ок */ } try { n.disconnect(); } catch (e) { /* ок */ } }); live = []; }
   async function play() {
-    if (playing) return;
+    if (playing || !P.lanes.length) return;
     let c;
-    try { c = getCtx(); } catch (e) { say('ed-status', e.message, 'bad'); return; }
-    if (!P.tracks.length) return;
+    try { c = getCtx(); } catch (e) { setStatus(e.message, 'bad'); return; }
     try { await c.resume(); } catch (e) { /* ок */ }
     if (playhead >= projectEnd() - 0.01) playhead = 0;
     playFrom = playhead; playCtxT = c.currentTime + 0.05;
     stopNodes();
-    schedule(c, c.destination, playFrom, playCtxT, live);
+    schedule(c, bus, playFrom, playCtxT, live);
     playing = true; updateBar();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
-  function pause() {
-    if (!playing) return;
-    playhead = Math.max(0, curTime());
-    playing = false; stopNodes(); updateBar(); draw();
-  }
+  function pause() { if (!playing) return; playhead = Math.max(0, curTime()); playing = false; stopNodes(); updateBar(); draw(); }
   function restart() { if (!playing) return; playhead = Math.max(0, curTime()); playing = false; stopNodes(); play(); }
-  function stopAll() { pause(); playhead = 0; scrollSec = 0; syncScroll(); updateBar(); draw(); }
+  function toStart() { pause(); playhead = 0; draw(); }
   function loop() {
     if (!playing) return;
-    const tt = curTime();
-    if (tt >= projectEnd() + 0.05) { playhead = projectEnd(); playing = false; stopNodes(); updateBar(); draw(); return; }
-    const w = canvas.clientWidth / pps;
-    if (tt < scrollSec || tt > scrollSec + w * 0.92) { scrollSec = Math.max(0, tt - w * 0.1); syncScroll(); }
+    if (curTime() >= projectEnd() + 0.05) { playhead = projectEnd(); playing = false; stopNodes(); updateBar(); draw(); return; }
     draw();
     raf = requestAnimationFrame(loop);
   }
+  function seek(s) {
+    playhead = clamp(s, 0, 1e5);
+    if (playing) { playing = false; stopNodes(); play(); }
+    draw();
+  }
 
   // ---------- рисование ----------
-  function colors() {
-    const s = getComputedStyle(document.documentElement);
-    const v = (n) => s.getPropertyValue(n).trim();
-    return { bg: v('--bg'), surface: v('--surface'), fg: v('--fg'), muted: v('--muted'), line: v('--line'), accent: v('--accent') };
-  }
+  const C = { bg: '#0d0d11', line: '#26262e', mut: '#8e8ea0', fg: '#f2f2f6', acc: '#FF5C9E' };
   function sizeCanvas() {
     const dpr = window.devicePixelRatio || 1;
-    const w = canvas.clientWidth, h = RULER + Math.max(1, P.tracks.length) * LANE;
+    const w = canvas.clientWidth, rows = Math.max(3, P.lanes.length + 1), h = RULER + rows * LANE;
     canvas.style.height = h + 'px';
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-    }
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     g2.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { w, h };
   }
-  const X = (sec) => (sec - scrollSec) * pps;
+  const X = (sec, w) => w / 2 + (sec - playhead) * pps;
+  const secAt = (x, w) => playhead + (x - w / 2) / pps;
+  const rr = (x, y, w, h, r) => { g2.beginPath(); g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r); g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.closePath(); };
   function draw() {
     if ($('tab-editor').hidden) return;
     const { w, h } = sizeCanvas();
-    const C = colors();
+    const ph = playing ? curTime() : playhead;
+    const keep = playhead; playhead = ph; // центр таймлайна = текущее время
     g2.clearRect(0, 0, w, h);
-    g2.fillStyle = C.surface; g2.fillRect(0, 0, w, h);
-    g2.fillStyle = C.bg; g2.fillRect(0, 0, w, RULER);
-    // сетка
-    const beat = 60 / P.bpm;
-    const t0 = scrollSec, t1 = scrollSec + w / pps;
+    g2.fillStyle = C.bg; g2.fillRect(0, 0, w, h);
+    const t0 = secAt(0, w), t1 = secAt(w, w);
     g2.font = '11px ' + getComputedStyle(document.body).fontFamily;
     g2.textBaseline = 'middle';
-    if (beat * pps >= 8) {
+    // сетка по долям
+    const beat = 60 / P.bpm;
+    if (beat * pps >= 9) {
       for (let b = Math.floor(t0 / beat); b * beat <= t1; b++) {
-        const x = Math.round(X(b * beat)) + 0.5, bar = b % 4 === 0;
+        if (b < 0) continue;
+        const x = Math.round(X(b * beat, w)) + 0.5, bar = b % 4 === 0;
         g2.strokeStyle = C.line; g2.globalAlpha = bar ? 0.9 : 0.4;
-        g2.beginPath(); g2.moveTo(x, bar ? 0 : RULER - 6); g2.lineTo(x, h); g2.stroke();
+        g2.beginPath(); g2.moveTo(x, bar ? RULER - 8 : RULER); g2.lineTo(x, h); g2.stroke();
       }
       g2.globalAlpha = 1;
     }
+    // линейка
     const steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
     const step = steps.find((s) => s * pps >= 70) || 600;
-    g2.fillStyle = C.muted;
-    for (let s = Math.ceil(t0 / step) * step; s <= t1; s += step) {
-      const x = Math.round(X(s)) + 0.5;
-      g2.strokeStyle = C.muted; g2.beginPath(); g2.moveTo(x, RULER - 10); g2.lineTo(x, RULER); g2.stroke();
-      g2.fillText(fmt(s).replace(/\.0$/, ''), x + 3, RULER / 2 - 2);
+    g2.fillStyle = C.mut; g2.strokeStyle = C.mut;
+    for (let s = Math.max(0, Math.ceil(t0 / step) * step); s <= t1; s += step) {
+      const x = Math.round(X(s, w)) + 0.5;
+      g2.beginPath(); g2.moveTo(x, RULER - 6); g2.lineTo(x, RULER); g2.stroke();
+      g2.fillText(fmt(s).replace(/\.0$/, ''), x + 3, RULER / 2 - 1);
     }
-    // дорожки
-    P.tracks.forEach((tr, i) => {
+    // строка для нового клипа
+    const emptyY = RULER + P.lanes.length * LANE;
+    g2.setLineDash([4, 4]); g2.strokeStyle = C.line;
+    rr(Math.max(2, X(0, w)), emptyY + 8, Math.max(0, w - Math.max(2, X(0, w)) - 2), LANE - 16, 8); g2.stroke();
+    g2.setLineDash([]);
+    // дорожки и клипы
+    P.lanes.forEach((lane, i) => {
       const y0 = RULER + i * LANE;
-      g2.strokeStyle = C.line; g2.beginPath(); g2.moveTo(0, y0 + LANE - 0.5); g2.lineTo(w, y0 + LANE - 0.5); g2.stroke();
-      const dim = tr.mute || (P.tracks.some((x) => x.solo) && !tr.solo);
-      tr.clips.forEach((cl) => {
-        const xa = X(cl.start), xb = X(cl.start + cl.dur);
-        if (xb < 0 || xa > w) return;
-        const sel = cl.id === P.selClip;
-        g2.globalAlpha = dim ? 0.4 : 1;
-        g2.fillStyle = 'hsl(' + tr.hue + ' 55% ' + (sel ? '42%' : '34%') + ')';
-        g2.fillRect(xa, y0 + 4, xb - xa, LANE - 8);
+      lane.clips.forEach((cl) => {
+        const s = source(cl.src); if (!s) return;
+        const xa = X(cl.start, w), xb = X(cl.start + cl.dur, w);
+        if (xb < -HANDLE || xa > w + HANDLE) return;
+        const sel = cl.id === P.selClip, top = y0 + 6, ch = LANE - 12;
+        g2.globalAlpha = lane.mute ? 0.4 : 1;
+        g2.fillStyle = 'hsl(' + s.hue + ' 45% ' + (sel ? '30%' : '24%') + ')';
+        rr(xa, top, Math.max(2, xb - xa), ch, 8); g2.fill();
+        g2.save(); rr(xa, top, Math.max(2, xb - xa), ch, 8); g2.clip();
         // волна
-        g2.strokeStyle = 'hsl(' + tr.hue + ' 80% 82%)';
+        g2.strokeStyle = 'hsl(' + s.hue + ' 75% 72%)';
         g2.beginPath();
-        const mid = y0 + LANE / 2, amp = (LANE - 16) / 2;
+        const mid = top + ch / 2 + 5, amp = (ch - 22) / 2;
         const xs = Math.max(0, Math.floor(xa)), xe = Math.min(w, Math.ceil(xb));
         for (let x = xs; x < xe; x++) {
           const ta = cl.off + (x - xa) / pps, tb = cl.off + (x + 1 - xa) / pps;
-          let i0 = Math.floor(ta * SR / BLOCK), i1 = Math.max(i0 + 1, Math.ceil(tb * SR / BLOCK));
-          i0 = Math.max(0, i0); i1 = Math.min(tr.peaks.length, i1);
+          let i0 = Math.max(0, Math.floor(ta * SR / BLOCK)), i1 = Math.min(s.peaks.length, Math.max(i0 + 1, Math.ceil(tb * SR / BLOCK)));
           let m = 0;
-          for (let k = i0; k < i1; k++) if (tr.peaks[k] > m) m = tr.peaks[k];
-          // громкость клипа и дорожки видны на волне
-          const a = Math.min(1, m * cl.gain * tr.gain) * amp;
+          for (let k = i0; k < i1; k++) if (s.peaks[k] > m) m = s.peaks[k];
+          const a = Math.min(1, m * cl.gain) * amp;
           g2.moveTo(x + 0.5, mid - a); g2.lineTo(x + 0.5, mid + a + 0.5);
         }
         g2.stroke();
-        // огибающая фейдов
+        // название
+        g2.fillStyle = 'rgba(255,255,255,.85)'; g2.font = '600 11px ' + getComputedStyle(document.body).fontFamily;
+        g2.fillText(s.name, Math.max(xa, 0) + 8, top + 9);
+        // фейды
         if (cl.fi > 0.01 || cl.fo > 0.01) {
-          g2.strokeStyle = 'rgba(255,255,255,.8)'; g2.lineWidth = 1.5;
-          g2.beginPath();
-          g2.moveTo(xa, y0 + LANE - 4); g2.lineTo(xa + cl.fi * pps, y0 + 4);
-          g2.lineTo(xb - cl.fo * pps, y0 + 4); g2.lineTo(xb, y0 + LANE - 4);
-          g2.stroke(); g2.lineWidth = 1;
+          g2.strokeStyle = 'rgba(255,255,255,.75)'; g2.lineWidth = 1.5; g2.beginPath();
+          g2.moveTo(xa, top + ch); g2.lineTo(xa + cl.fi * pps, top + 2); g2.lineTo(xb - cl.fo * pps, top + 2); g2.lineTo(xb, top + ch); g2.stroke(); g2.lineWidth = 1;
         }
+        g2.restore();
         g2.globalAlpha = 1;
-        g2.strokeStyle = sel ? C.accent : 'rgba(0,0,0,.45)'; g2.lineWidth = sel ? 2.5 : 1;
-        g2.strokeRect(xa + 0.5, y0 + 4.5, xb - xa - 1, LANE - 9);
-        g2.lineWidth = 1;
+        if (sel) {
+          g2.strokeStyle = C.fg; g2.lineWidth = 2; rr(xa, top, Math.max(2, xb - xa), ch, 8); g2.stroke(); g2.lineWidth = 1;
+          g2.fillStyle = C.fg;
+          rr(xa - 4, top + 6, 11, ch - 12, 4); g2.fill();
+          rr(xb - 7, top + 6, 11, ch - 12, 4); g2.fill();
+          g2.strokeStyle = '#14161F'; g2.lineWidth = 1.5;
+          [xa + 1.5, xb - 3].forEach((x) => { g2.beginPath(); g2.moveTo(x, top + ch / 2 - 6); g2.lineTo(x, top + ch / 2 + 6); g2.stroke(); });
+          g2.lineWidth = 1;
+        }
       });
+      // кнопка заглушения
+      g2.globalAlpha = 1;
+      g2.fillStyle = lane.mute ? C.acc : 'rgba(0,0,0,.55)';
+      g2.beginPath(); g2.arc(18, y0 + LANE / 2, 13, 0, Math.PI * 2); g2.fill();
+      g2.strokeStyle = lane.mute ? '#14161F' : C.fg; g2.lineWidth = 1.6;
+      g2.save(); g2.translate(18 - 8, y0 + LANE / 2 - 8); g2.scale(16 / 24, 16 / 24);
+      g2.stroke(new Path2D(lane.mute ? IC.mute : IC.vol)); g2.restore(); g2.lineWidth = 1;
     });
-    // курсор
-    const ph = playing ? curTime() : playhead;
-    const px = Math.round(X(ph)) + 0.5;
-    if (px >= 0 && px <= w) {
-      g2.strokeStyle = C.accent; g2.lineWidth = 2;
-      g2.beginPath(); g2.moveTo(px, 0); g2.lineTo(px, h); g2.stroke(); g2.lineWidth = 1;
-      g2.fillStyle = C.accent;
-      g2.beginPath(); g2.moveTo(px - 6, 0); g2.lineTo(px + 6, 0); g2.lineTo(px, 9); g2.fill();
-    }
+    // направляющая прилипания
+    if (guide !== null) { const x = Math.round(X(guide, w)) + 0.5; g2.strokeStyle = '#ffd75e'; g2.beginPath(); g2.moveTo(x, RULER); g2.lineTo(x, h); g2.stroke(); }
+    // курсор по центру
+    g2.strokeStyle = C.fg; g2.lineWidth = 2;
+    const cx = Math.round(w / 2) + 0.5;
+    g2.beginPath(); g2.moveTo(cx, 0); g2.lineTo(cx, h); g2.stroke(); g2.lineWidth = 1;
+    g2.fillStyle = C.fg; g2.beginPath(); g2.moveTo(cx - 6, 0); g2.lineTo(cx + 6, 0); g2.lineTo(cx, 9); g2.fill();
+    playhead = keep;
     $('ed-time').textContent = t('ed_tt', fmt(ph), fmt(projectEnd()));
+    drawViz();
   }
-  function syncScroll() {
-    const sc = $('ed-scroll');
-    sc.max = Math.max(10, projectEnd() + 30);
-    sc.value = scrollSec;
+  function drawViz() {
+    const dpr = window.devicePixelRatio || 1, w = viz.clientWidth, h = viz.clientHeight;
+    if (!w) return;
+    if (viz.width !== Math.round(w * dpr) || viz.height !== Math.round(h * dpr)) { viz.width = Math.round(w * dpr); viz.height = Math.round(h * dpr); }
+    gv.setTransform(dpr, 0, 0, dpr, 0, 0);
+    gv.clearRect(0, 0, w, h);
+    const n = Math.min(64, Math.floor(w / 9)), bw = w / n;
+    let data = null;
+    if (playing && analyser) { data = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(data); }
+    for (let i = 0; i < n; i++) {
+      const v = data ? data[Math.min(data.length - 1, Math.floor(i / n * data.length * 0.8))] / 255 : 0.04;
+      const bh = Math.max(3, v * (h - 50));
+      gv.fillStyle = 'hsl(' + (330 - i / n * 60) + ' 85% 62%)';
+      gv.globalAlpha = data ? 0.9 : 0.35;
+      gv.fillRect(i * bw + 2, h - 12 - bh, bw - 4, bh);
+    }
+    gv.globalAlpha = 1;
   }
 
-  // ---------- дорожки: DOM ----------
-  function renderHeads() {
-    const box = $('ed-heads');
+  // ---------- панель инструментов и листы ----------
+  function toolBtn(icon, key, fn, opts) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ce-tool' + (opts && opts.danger ? ' danger' : '');
+    b.innerHTML = svg(icon) + '<span>' + t(key) + '</span>';
+    if (opts && opts.id) b.dataset.tool = opts.id;
+    if (opts && opts.pressed !== undefined) b.setAttribute('aria-pressed', String(opts.pressed));
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function renderTools() {
+    const box = $('ed-tools');
     box.innerHTML = '';
-    P.tracks.forEach((tr) => {
-      const d = document.createElement('div');
-      d.className = 'ed-head' + (tr.id === P.selTrack ? ' sel' : '');
-      d.style.height = LANE + 'px';
-      const name = document.createElement('div');
-      name.className = 'ed-hname'; name.textContent = tr.name; name.title = tr.name;
-      name.style.borderLeftColor = 'hsl(' + tr.hue + ' 60% 50%)';
-      const btns = document.createElement('div');
-      btns.className = 'ed-hbtns';
-      const mk = (label, title, on, fn, pressed) => {
-        const b = document.createElement('button');
-        b.type = 'button'; b.className = 'ed-mini'; b.textContent = label; b.title = title; b.setAttribute('aria-label', title);
-        if (pressed !== undefined) b.setAttribute('aria-pressed', String(pressed));
-        b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
-        btns.appendChild(b);
-      };
-      mk('M', t('ed_mute'), 0, () => { pushUndo(); tr.mute = !tr.mute; renderHeads(); draw(); if (playing) restart(); }, tr.mute);
-      mk('S', t('ed_solo'), 0, () => { pushUndo(); tr.solo = !tr.solo; renderHeads(); draw(); if (playing) restart(); }, tr.solo);
-      mk('✕', t('ed_del_track'), 0, () => { pushUndo(); P.tracks = P.tracks.filter((x) => x !== tr); if (P.selTrack === tr.id) { P.selTrack = null; P.selClip = null; } renderHeads(); updatePanels(); updateBar(); draw(); if (playing) restart(); });
-      const vol = document.createElement('input');
-      vol.type = 'range'; vol.min = '0'; vol.max = '1.5'; vol.step = '0.01'; vol.value = tr.gain; vol.title = t('ed_vol'); vol.setAttribute('aria-label', t('ed_vol'));
-      vol.addEventListener('pointerdown', (e) => e.stopPropagation());
-      vol.addEventListener('change', () => { restart(); });
-      vol.addEventListener('input', () => { tr.gain = +vol.value; draw(); });
-      vol.addEventListener('pointerdown', () => pushUndo());
-      d.append(name, btns, vol);
-      d.addEventListener('click', () => { P.selTrack = tr.id; if (!tr.clips.some((c) => c.id === P.selClip)) P.selClip = null; renderHeads(); updatePanels(); draw(); });
-      box.appendChild(d);
-    });
-    $('ed-empty').hidden = P.tracks.length > 0;
-    $('ed-wrap').hidden = P.tracks.length === 0;
-    $('ed-heads').style.paddingTop = RULER + 'px';
+    const info = selInfo();
+    if (!info) {
+      box.append(
+        toolBtn('plus', 'ed_t_add', () => $('ed-files').click(), { id: 'add' }),
+        toolBtn('proj', 'ed_t_project', () => openSheet('project'), { id: 'project', pressed: sheet === 'project' }),
+        toolBtn('exp', 'ed_t_export', () => openSheet('export'), { id: 'export', pressed: sheet === 'export' }),
+      );
+    } else {
+      box.append(
+        toolBtn('back', 'ed_t_back', () => { P.selClip = null; closeSheet(); refresh(); }, { id: 'back' }),
+        toolBtn('split', 'ed_t_split', split, { id: 'split' }),
+        toolBtn('vol', 'ed_t_vol', () => openSheet('vol'), { id: 'vol', pressed: sheet === 'vol' }),
+        toolBtn('fade', 'ed_t_fade', () => openSheet('fade'), { id: 'fade', pressed: sheet === 'fade' }),
+        toolBtn('speed', 'ed_t_speed', () => openSheet('speed'), { id: 'speed', pressed: sheet === 'speed' }),
+        toolBtn('pitch', 'ed_t_pitch', () => openSheet('pitch'), { id: 'pitch', pressed: sheet === 'pitch' }),
+        toolBtn('dup', 'ed_t_dup', dupClip, { id: 'dup' }),
+        toolBtn('del', 'ed_t_del', delClip, { id: 'del', danger: true }),
+      );
+    }
   }
+  const CLIP_SHEETS = ['vol', 'fade', 'speed', 'pitch'];
+  function openSheet(name) {
+    sheet = sheet === name ? null : name;
+    renderSheet(); renderTools();
+  }
+  function closeSheet() { sheet = null; renderSheet(); }
+  function setStatus(msg, cls) { const el = $('ed-sst'); if (el) { el.textContent = msg || ''; el.className = 'ce-st' + (cls ? ' ' + cls : ''); } }
 
-  // ---------- панели клипа и дорожки ----------
-  function updatePanels() {
-    const cl = selClip(), tr = selTrack();
-    $('ed-clip-none').hidden = !!cl; $('ed-clip-box').hidden = !cl;
-    if (cl) {
-      $('ed-gain').value = (20 * Math.log10(cl.gain || 1e-6)).toFixed(1);
-      $('ed-fi').value = cl.fi.toFixed(2); $('ed-fo').value = cl.fo.toFixed(2);
+  function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+  function slider(label, min, max, step, value, show, onInput, onCommit) {
+    const row = el('div', 'ce-row');
+    const lab = el('label', '', '<span>' + label + '</span><b></b>');
+    const inp = el('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = value;
+    const upd = () => { lab.querySelector('b').textContent = show(+inp.value); };
+    upd();
+    let pushed = false;
+    inp.addEventListener('pointerdown', () => { pushed = false; });
+    inp.addEventListener('input', () => { if (!pushed && onInput) { pushUndo(); pushed = true; } upd(); onInput(+inp.value); });
+    inp.addEventListener('change', () => { pushed = false; if (onCommit) onCommit(+inp.value); });
+    row.append(lab, inp);
+    row.inp = inp; row.upd = upd;
+    return row;
+  }
+  function renderSheet() {
+    const box = $('ed-sheet');
+    if (!sheet) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false; box.innerHTML = '';
+    const titles = { vol: 'ed_t_vol', fade: 'ed_t_fade', speed: 'ed_t_speed', pitch: 'ed_t_pitch', project: 'ed_t_project', export: 'ed_t_export' };
+    const head = el('div', 'ce-sh-head', '<h3>' + t(titles[sheet]) + '</h3>');
+    const cl = el('button', 'ce-ic', svg('close')); cl.type = 'button'; cl.setAttribute('aria-label', t('ed_sh_close'));
+    cl.addEventListener('click', () => { closeSheet(); renderTools(); });
+    head.appendChild(cl);
+    box.appendChild(head);
+    const info = selInfo();
+    if (CLIP_SHEETS.includes(sheet) && !info) { closeSheet(); return; }
+    const status = el('p', 'ce-st'); status.id = 'ed-sst';
+    const redraw = () => { draw(); };
+    if (sheet === 'vol') {
+      const c = info.cl;
+      box.appendChild(slider(t('ed_vol'), 0, 200, 1, Math.round(c.gain * 100), (v) => v + '%', (v) => { c.gain = v / 100; redraw(); }, () => { if (playing) restart(); }));
+    } else if (sheet === 'fade') {
+      const c = info.cl, mx = Math.max(0.1, Math.min(15, c.dur / 2));
+      box.appendChild(slider(t('ed_fi'), 0, mx.toFixed(2), 0.05, Math.min(c.fi, mx), (v) => v.toFixed(2) + ' c', (v) => { c.fi = v; redraw(); }, () => { if (playing) restart(); }));
+      box.appendChild(slider(t('ed_fo'), 0, mx.toFixed(2), 0.05, Math.min(c.fo, mx), (v) => v.toFixed(2) + ' c', (v) => { c.fo = v; redraw(); }, () => { if (playing) restart(); }));
+    } else if (sheet === 'speed') {
+      const s = source(info.cl.src);
+      box.appendChild(el('p', 'ce-st', t('ed_src_note') + (s.info ? ' ' + infoText(s) : '')));
+      const sl = slider(t('ed_speed_t'), 0.5, 2, 0.01, 1, (v) => '×' + v.toFixed(2), () => {}, null);
+      const chips = el('div', 'ce-chips');
+      [0.75, 0.9, 1, 1.1, 1.25, 1.5, 2].forEach((v) => { const b = el('button', 'ce-chip', '×' + v); b.type = 'button'; b.addEventListener('click', () => { sl.inp.value = v; sl.upd(); }); chips.appendChild(b); });
+      const btns = el('div', 'ce-btns');
+      const ap = el('button', 'ce-btn main', t('ed_apply')); ap.type = 'button'; ap.id = 'ed-apply-speed';
+      ap.addEventListener('click', () => { const f = +sl.inp.value; runBusy(() => stretch(s, f), btns); });
+      const tb = el('button', 'ce-btn', t('ed_to_bpm')); tb.type = 'button'; tb.id = 'ed-to-bpm';
+      tb.addEventListener('click', () => runBusy(async () => { if (!s.info) await analyzeSource(s); if (!s.info.bpm) { setStatus(t('ed_nobpm'), 'bad'); return; } await stretch(s, octaveFactor(s.info.bpm, P.bpm)); }, btns));
+      btns.append(ap, tb, resetBtn(s));
+      box.append(sl, chips, btns);
+    } else if (sheet === 'pitch') {
+      const s = source(info.cl.src);
+      box.appendChild(el('p', 'ce-st', t('ed_src_note') + (s.info ? ' ' + infoText(s) : '')));
+      const sl = slider(t('ed_pitch_t'), -12, 12, 0.25, 0, (v) => (v > 0 ? '+' : '') + v.toFixed(2), () => {}, null);
+      const btns = el('div', 'ce-btns');
+      const ap = el('button', 'ce-btn main', t('ed_apply')); ap.type = 'button'; ap.id = 'ed-apply-pitch';
+      ap.addEventListener('click', () => { const v = +sl.inp.value; if (Math.abs(v) > 1e-6) runBusy(() => shift(s, v), btns); });
+      const tk = el('button', 'ce-btn', t('ed_to_key')); tk.type = 'button'; tk.id = 'ed-to-key';
+      tk.addEventListener('click', () => runBusy(() => matchKey(s), btns));
+      const an = el('button', 'ce-btn', t('ed_analyze')); an.type = 'button'; an.id = 'ed-analyze';
+      an.addEventListener('click', () => runBusy(async () => { await analyzeSource(s); setStatus(infoText(s), 'ok'); }, btns));
+      btns.append(ap, tk, an, resetBtn(s));
+      box.append(sl, btns);
+    } else if (sheet === 'project') {
+      const g = el('div', 'ce-grid');
+      const f = (label, node) => { const r = el('div', 'ce-row'); r.append(el('label', '', '<span>' + label + '</span>'), node); return r; };
+      const bpm = el('input'); bpm.type = 'text'; bpm.inputMode = 'decimal'; bpm.id = 'ed-bpm'; bpm.value = P.bpm;
+      bpm.addEventListener('change', () => { const v = num(bpm.value); if (isFinite(v) && v >= 20 && v <= 400) P.bpm = v; bpm.value = P.bpm; updateBar(); draw(); });
+      const grid = el('select');
+      [['0', 'ed_grid_off'], ['4', 'ed_grid_bar'], ['1', 'ed_grid_beat'], ['0.5', 'ed_grid_half'], ['0.25', 'ed_grid_q']].forEach(([v, k]) => { const o = el('option', '', t(k)); o.value = v; grid.appendChild(o); });
+      grid.value = String(P.grid);
+      grid.addEventListener('change', () => { P.grid = +grid.value; draw(); });
+      const key = el('select'); key.id = 'ed-key';
+      const o0 = el('option', '', t('ed_key_none')); o0.value = ''; key.appendChild(o0);
+      ['major', 'minor'].forEach((mode) => { for (let i = 0; i < 12; i++) { const o = el('option', '', A.keyName({ tonic: i, mode })); o.value = i + '-' + mode; key.appendChild(o); } });
+      key.value = P.keyTonic < 0 ? '' : P.keyTonic + '-' + P.keyMode;
+      key.addEventListener('change', () => { if (!key.value) P.keyTonic = -1; else { const [a, m] = key.value.split('-'); P.keyTonic = +a; P.keyMode = m; } updateBar(); });
+      const cents = el('input'); cents.type = 'text'; cents.inputMode = 'numeric'; cents.value = P.cents;
+      cents.addEventListener('change', () => { const v = num(cents.value); P.cents = isFinite(v) ? clamp(Math.round(v), -50, 50) : 0; cents.value = P.cents; });
+      const master = el('input'); master.type = 'text'; master.inputMode = 'decimal'; master.value = P.master;
+      master.addEventListener('change', () => { const v = num(master.value); P.master = isFinite(v) ? clamp(v, -30, 12) : 0; master.value = P.master; if (playing) restart(); });
+      g.append(f(t('ed_proj_bpm'), bpm), f(t('ed_proj_grid'), grid), f(t('ed_proj_key'), key), f(t('ed_proj_cents'), cents), f(t('ed_proj_master'), master));
+      box.appendChild(g);
+    } else if (sheet === 'export') {
+      const g = el('div', 'ce-grid');
+      const fmtSel = el('select'); fmtSel.id = 'ed-fmt';
+      [['mp3', 'MP3'], ['wav', 'WAV']].forEach(([v, n]) => { const o = el('option', '', n); o.value = v; fmtSel.appendChild(o); });
+      fmtSel.value = exportFmt; fmtSel.addEventListener('change', () => { exportFmt = fmtSel.value; });
+      const r = el('div', 'ce-row'); r.append(el('label', '', '<span>' + t('ed_fmt') + '</span>'), fmtSel);
+      const ck = el('label', 'ce-check', '<input type="checkbox" id="ed-norm"> <span>' + t('ed_norm') + '</span>');
+      ck.querySelector('input').checked = exportNorm; ck.querySelector('input').addEventListener('change', (e) => { exportNorm = e.target.checked; });
+      g.append(r, ck);
+      const btns = el('div', 'ce-btns');
+      const dl = el('button', 'ce-btn main', t('ed_save')); dl.type = 'button'; dl.id = 'ed-save'; dl.addEventListener('click', () => exportRun('download'));
+      const up = el('button', 'ce-btn', t('ed_to_upload')); up.type = 'button'; up.id = 'ed-to-upload'; up.addEventListener('click', () => exportRun('upload'));
+      btns.append(dl, up);
+      box.append(g, btns);
     }
-    $('ed-track-none').hidden = !!tr; $('ed-track-box').hidden = !tr;
-    if (tr) {
-      $('ed-tname').textContent = tr.name;
-      $('ed-tinfo').textContent = trackInfoText(tr);
-      $('ed-semis').value = '0';
-      $('ed-factor').value = '1';
-    }
+    box.appendChild(status);
   }
-  function keyText(info) {
-    if (!info || !info.key) return '—';
-    return info.keyless ? t('ed_keyless') : A.keyName(info.key) + (info.cents ? ' ' + (info.cents > 0 ? '+' : '') + info.cents + '¢' : '');
+  function resetBtn(s) {
+    const b = el('button', 'ce-btn', t('ed_reset')); b.type = 'button'; b.id = 'ed-reset';
+    b.addEventListener('click', () => {
+      if (!s.semis && s.speed === 1) return;
+      pushUndo();
+      scaleClips(s, 1 / s.speed);
+      setBuf(s, s.orig.ch);
+      s.semis = 0; s.speed = 1; s.info = null;
+      P.lanes.forEach((l) => l.clips.forEach((c) => { if (c.src === s.id) { c.off = clamp(c.off, 0, bufDur(s) - 0.05); c.dur = Math.min(c.dur, bufDur(s) - c.off); } }));
+      draw(); renderSheet(); if (playing) restart();
+    });
+    return b;
   }
-  function trackInfoText(tr) {
-    if (!tr.info) return '';
-    return t('ed_found', tr.info.key ? keyText(tr.info) : '—', tr.info.bpm ? +tr.info.bpm.toFixed(2) + ' BPM' : t('ed_nobpm'));
-  }
+  let exportFmt = 'mp3', exportNorm = true;
+
   function updateBar() {
-    $('ed-play').textContent = playing ? '⏸' : '▶';
-    $('ed-play').title = playing ? t('ed_pause') : t('ed_play');
-    $('ed-play').setAttribute('aria-label', $('ed-play').title);
+    $('ed-play').innerHTML = playing ? svgPause : svgPlay;
+    $('ed-play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    $('ed-play').disabled = !P.lanes.length;
     $('ed-undo').disabled = !undoStack.length; $('ed-redo').disabled = !redoStack.length;
-    $('ed-play').disabled = !P.tracks.length;
-    $('ed-save').disabled = $('ed-to-upload').disabled = !P.tracks.length || busy;
+    const kn = P.keyTonic >= 0 ? A.keyName({ tonic: P.keyTonic, mode: P.keyMode }) : '';
+    $('ed-info').textContent = t('ed_proj_info', +P.bpm.toFixed(2), kn);
+    $('ed-empty').hidden = P.lanes.length > 0;
   }
+  function refresh() { if (!drag) dropEmptyLanes(); renderTools(); if (sheet && !selInfo() && CLIP_SHEETS.includes(sheet)) closeSheet(); else if (sheet && !busy && document.activeElement && !$('ed-sheet').contains(document.activeElement)) renderSheet(); updateBar(); draw(); }
 
   // ---------- добавление файлов ----------
   async function decodeFile(file) {
-    const c = getCtx();
-    const data = await file.arrayBuffer();
-    const buf = await new Promise((res, rej) => {
-      const p = c.decodeAudioData(data, res, rej);
-      if (p && p.catch) p.catch(rej);
-    });
+    const c = getCtx(), data = await file.arrayBuffer();
+    const buf = await new Promise((res, rej) => { const p = c.decodeAudioData(data, res, rej); if (p && p.catch) p.catch(rej); });
     const ch = [];
     for (let i = 0; i < Math.min(2, buf.numberOfChannels); i++) ch.push(new Float32Array(buf.getChannelData(i)));
     if (ch.length === 1) ch.push(ch[0].slice());
@@ -403,195 +540,224 @@
   }
   async function addFiles(files) {
     if (busy) return;
-    busy = true; updateBar();
+    busy = true;
     try {
       getCtx();
       for (const f of files) {
-        say('ed-status', t('ed_busy') + ' ' + f.name);
-        await tick();
         let ch;
-        try { ch = await decodeFile(f); } catch (e) { say('ed-status', e && e.message && !/decode/i.test(e.message) ? e.message : t('ed_decode_fail', f.name), 'bad'); continue; }
-        pushUndo();
-        const tr = { id: uid++, name: f.name.replace(/\.[^.]+$/, '').slice(0, 40) || t('ed_unnamed'), hue: (P.tracks.length * 67 + 330) % 360, buf: { ch }, peaks: makePeaks(ch), ab: null, gain: 1, mute: false, solo: false, clips: [], info: null, speed: 1, semis: 0, orig: { ch } };
-        tr.clips.push({ id: uid++, start: 0, off: 0, dur: ch[0].length / SR, gain: 1, fi: 0, fo: 0 });
-        P.tracks.push(tr);
-        P.selTrack = tr.id; P.selClip = null;
         await tick();
+        try { ch = await decodeFile(f); } catch (e) { setStatus(e && e.message && !/decode/i.test(e.message) ? e.message : t('ed_decode_fail', f.name), 'bad'); continue; }
+        pushUndo();
+        const s = { id: uid++, name: f.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Audio', hue: (P.sources.length * 67 + 330) % 360, buf: { ch }, peaks: makePeaks(ch), ab: null, orig: { ch }, speed: 1, semis: 0, info: null };
+        P.sources.push(s);
+        const dur = ch[0].length / SR, start = playhead;
+        let lane = P.lanes.find((l) => !l.clips.some((c) => c.start < start + dur && c.start + c.dur > start));
+        if (!lane) lane = newLane();
+        const cl = { id: uid++, src: s.id, start, off: 0, dur, gain: 1, fi: 0, fo: 0 };
+        lane.clips.push(cl);
+        P.selClip = cl.id;
+        refresh();
       }
-      say('ed-status', '');
     } finally { busy = false; }
-    renderHeads(); updatePanels(); updateBar(); syncScroll(); draw();
+    refresh();
   }
 
   // ---------- действия над клипами ----------
   function split() {
-    const tr = selTrack(); if (!tr) return;
+    let info = selInfo();
     const at = playing ? curTime() : playhead;
-    const cl = tr.clips.find((c) => (P.selClip ? c.id === P.selClip : true) && at > c.start + 0.02 && at < c.start + c.dur - 0.02);
-    if (!cl) return;
+    if (!info) {
+      for (let i = 0; i < P.lanes.length && !info; i++) { const c = P.lanes[i].clips.find((x) => at > x.start + 0.02 && at < x.start + x.dur - 0.02); if (c) info = { cl: c, lane: P.lanes[i] }; }
+    }
+    if (!info) return;
+    const cl = info.cl;
+    if (!(at > cl.start + 0.02 && at < cl.start + cl.dur - 0.02)) return;
     pushUndo();
     const d = at - cl.start;
     const right = Object.assign({}, cl, { id: uid++, start: at, off: cl.off + d, dur: cl.dur - d, fi: 0 });
     cl.dur = d; cl.fo = 0;
-    tr.clips.push(right);
+    info.lane.clips.push(right);
     P.selClip = right.id;
-    updatePanels(); draw(); if (playing) restart();
+    refresh(); if (playing) restart();
   }
   function dupClip() {
-    const tr = selTrack(), cl = selClip(); if (!tr || !cl) return;
+    const info = selInfo(); if (!info) return;
     pushUndo();
-    const n = Object.assign({}, cl, { id: uid++, start: cl.start + cl.dur });
-    tr.clips.push(n); P.selClip = n.id;
-    updatePanels(); syncScroll(); draw(); if (playing) restart();
+    const cl = info.cl, n = Object.assign({}, cl, { id: uid++, start: cl.start + cl.dur });
+    let lane = P.lanes.find((l) => !l.clips.some((c) => c.start < n.start + n.dur && c.start + c.dur > n.start));
+    if (!lane) lane = newLane();
+    lane.clips.push(n); P.selClip = n.id;
+    refresh(); if (playing) restart();
   }
   function delClip() {
-    const tr = selTrack(), cl = selClip(); if (!tr || !cl) return;
+    const info = selInfo(); if (!info) return;
     pushUndo();
-    tr.clips = tr.clips.filter((c) => c !== cl); P.selClip = null;
-    updatePanels(); draw(); if (playing) restart();
+    info.lane.clips = info.lane.clips.filter((c) => c !== info.cl); P.selClip = null;
+    dropEmptyLanes();
+    closeSheet(); refresh(); if (playing) restart();
   }
 
-  // ---------- мышь / касания на таймлайне ----------
+  // ---------- жесты ----------
   let drag = null;
-  function hit(x, y) {
-    if (y < RULER) return { ruler: true };
-    const i = Math.floor((y - RULER) / LANE);
-    const tr = P.tracks[i];
-    if (!tr) return {};
-    for (let k = tr.clips.length - 1; k >= 0; k--) {
-      const cl = tr.clips[k], xa = X(cl.start), xb = X(cl.start + cl.dur);
-      if (x >= xa - 2 && x <= xb + 2) {
-        const edge = Math.min(10, (xb - xa) / 3);
-        return { tr, cl, mode: x < xa + edge ? 'trimL' : x > xb - edge ? 'trimR' : 'move' };
+  const ptrs = new Map();
+  const cpos = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width }; };
+  function hit(p) {
+    if (p.y < RULER) return { ruler: true };
+    const row = Math.floor((p.y - RULER) / LANE);
+    const lane = P.lanes[row];
+    if (!lane) return { row };
+    if (p.x < 36) return { row, lane, mute: true };
+    for (let k = lane.clips.length - 1; k >= 0; k--) {
+      const cl = lane.clips[k], xa = X(cl.start, p.w), xb = X(cl.start + cl.dur, p.w);
+      const sel = cl.id === P.selClip;
+      const pad = sel ? HANDLE : 0;
+      if (p.x >= xa - pad && p.x <= xb + pad) {
+        let mode = 'body';
+        if (sel) { if (p.x <= xa + HANDLE) mode = 'trimL'; else if (p.x >= xb - HANDLE) mode = 'trimR'; }
+        return { row, lane, cl, mode };
       }
     }
-    return { tr };
+    return { row, lane };
   }
-  function pos(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   canvas.addEventListener('pointerdown', (e) => {
-    const p = pos(e), h = hit(p.x, p.y);
     canvas.setPointerCapture(e.pointerId);
-    if (h.ruler) {
-      drag = { type: 'seek' };
-      seek(clamp(scrollSec + p.x / pps, 0, 1e5));
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) {
+      const [a, b] = Array.from(ptrs.values());
+      drag = { type: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, pps0: pps };
       return;
     }
-    if (h.cl) {
-      P.selTrack = h.tr.id; P.selClip = h.cl.id;
-      drag = { type: h.mode, tr: h.tr, cl: h.cl, x0: p.x, start: h.cl.start, off: h.cl.off, dur: h.cl.dur, moved: false, snap: snapshot() };
-      renderHeads(); updatePanels(); draw();
-    } else {
-      if (h.tr) P.selTrack = h.tr.id;
-      P.selClip = null;
-      renderHeads(); updatePanels();
-      drag = { type: 'seek' };
-      seek(clamp(scrollSec + p.x / pps, 0, 1e5));
+    if (ptrs.size > 2) return;
+    const p = cpos(e), h = hit(p);
+    if (h.mute) { pushUndo(); h.lane.mute = !h.lane.mute; draw(); if (playing) restart(); drag = { type: 'none' }; return; }
+    if (playing) pause();
+    drag = { type: 'pending', x0: p.x, y0: p.y, ph0: playhead, h, moved: false };
+    if (h.cl && h.mode !== 'body') {
+      drag.type = h.mode; drag.snap = snapshot(); drag.cl = h.cl; drag.start = h.cl.start; drag.off = h.cl.off; drag.dur = h.cl.dur;
+    } else if (h.cl && h.cl.id === P.selClip) {
+      drag.type = 'pmove'; drag.cl = h.cl; drag.snap = snapshot(); drag.start = h.cl.start;
     }
   });
   canvas.addEventListener('pointermove', (e) => {
-    const p = pos(e);
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (!drag) {
-      const h = hit(p.x, p.y);
-      canvas.style.cursor = h.ruler ? 'pointer' : h.cl ? (h.mode === 'move' ? 'grab' : 'ew-resize') : 'default';
+      const h = hit(cpos(e));
+      canvas.style.cursor = h.cl ? (h.mode === 'body' ? (h.cl.id === P.selClip ? 'grab' : 'pointer') : 'ew-resize') : h.mute ? 'pointer' : 'default';
       return;
     }
-    if (drag.type === 'seek') { seek(clamp(scrollSec + p.x / pps, 0, 1e5)); return; }
-    const dx = (p.x - drag.x0) / pps, cl = drag.cl, tr = drag.tr;
-    if (!drag.moved && Math.abs(p.x - drag.x0) < 3) return;
+    if (drag.type === 'pinch') {
+      if (ptrs.size < 2) return;
+      const [a, b] = Array.from(ptrs.values());
+      pps = clamp(drag.pps0 * (Math.hypot(a.x - b.x, a.y - b.y) / drag.d0), 4, 600);
+      draw(); return;
+    }
+    if (drag.type === 'none') return;
+    const p = cpos(e), dx = p.x - drag.x0;
+    if (drag.type === 'pending' || drag.type === 'pmove') {
+      if (Math.abs(dx) < 5 && Math.abs(p.y - drag.y0) < 5) return;
+      drag.type = drag.type === 'pending' ? 'pan' : 'move';
+    }
     drag.moved = true;
-    const maxDur = bufDur(tr);
+    if (drag.type === 'pan') { playhead = Math.max(0, drag.ph0 - dx / pps); draw(); return; }
+    const cl = drag.cl;
+    const s = source(cl.src);
     if (drag.type === 'move') {
-      cl.start = Math.max(0, snap(drag.start + dx));
+      let st = Math.max(0, drag.start + dx / pps);
+      const a = snapTime(st, cl.id), ga = guide;
+      guide = null;
+      const b = snapTime(st + cl.dur, cl.id) - cl.dur, gb = guide;
+      if (ga !== null && (gb === null || Math.abs(a - st) <= Math.abs(b - st))) { st = a; guide = ga; } else if (gb !== null) { st = b; guide = gb; } else guide = null;
+      cl.start = Math.max(0, st);
+      const row = clamp(Math.floor((p.y - RULER) / LANE), 0, P.lanes.length);
+      const cur = findClip(cl.id);
+      if (cur && cur.row !== row) {
+        cur.lane.clips = cur.lane.clips.filter((c) => c !== cl);
+        const target = row >= P.lanes.length ? newLane() : P.lanes[row];
+        target.clips.push(cl);
+      }
     } else if (drag.type === 'trimL') {
-      let s = snap(drag.start + dx);
-      s = clamp(s, drag.start - drag.off, drag.start + drag.dur - 0.05);
-      const d = s - drag.start;
-      cl.start = s; cl.off = drag.off + d; cl.dur = drag.dur - d;
-    } else {
-      let end = snap(drag.start + drag.dur + dx);
-      end = clamp(end, drag.start + 0.05, drag.start + (maxDur - drag.off));
+      let st = snapTime(drag.start + dx / pps, cl.id);
+      st = clamp(st, drag.start - drag.off, drag.start + drag.dur - 0.05);
+      const d = st - drag.start;
+      cl.start = st; cl.off = drag.off + d; cl.dur = drag.dur - d;
+    } else if (drag.type === 'trimR') {
+      let end = snapTime(drag.start + drag.dur + dx / pps, cl.id);
+      end = clamp(end, drag.start + 0.05, drag.start + (bufDur(s) - drag.off));
       cl.dur = end - drag.start;
     }
     draw();
   });
-  const endDrag = () => {
-    if (drag && drag.moved && drag.snap) { undoStack.push(drag.snap); redoStack.length = 0; if (undoStack.length > 100) undoStack.shift(); updateBar(); syncScroll(); if (playing) restart(); }
-    drag = null; updatePanels(); draw();
-  };
+  function endDrag(e) {
+    ptrs.delete(e.pointerId);
+    if (ptrs.size > 0 && drag && drag.type === 'pinch') { if (ptrs.size < 2) drag = { type: 'none' }; return; }
+    const d = drag; drag = null; guide = null;
+    if (!d) return;
+    if (d.type === 'pending' && !d.moved && e.type === 'pointerup') {
+      if (d.h.ruler) seek(secAt(d.x0, cpos(e).w));
+      else if (d.h.cl) P.selClip = d.h.cl.id;
+      else P.selClip = null;
+      refresh(); return;
+    }
+    if (d.type === 'pmove' && !d.moved) { refresh(); return; }
+    if (d.moved && d.snap && (d.type === 'move' || d.type === 'trimL' || d.type === 'trimR')) { pushUndo(d.snap); if (playing) restart(); }
+    refresh();
+  }
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('wheel', (e) => {
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      const p = pos(e), at = scrollSec + p.x / pps;
-      pps = clamp(pps * (e.deltaY < 0 ? 1.2 : 1 / 1.2), 4, 600);
-      scrollSec = Math.max(0, at - p.x / pps);
-      syncScroll(); draw();
-    } else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
-      e.preventDefault();
-      scrollSec = Math.max(0, scrollSec + (e.deltaX || e.deltaY) / pps);
-      syncScroll(); draw();
-    }
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); pps = clamp(pps * (e.deltaY < 0 ? 1.2 : 1 / 1.2), 4, 600); draw(); }
+    else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) { e.preventDefault(); if (playing) pause(); playhead = Math.max(0, playhead + (e.deltaX || e.deltaY) / pps); draw(); }
   }, { passive: false });
-  function seek(s) {
-    playhead = s;
-    if (playing) { playing = false; stopNodes(); play(); }
+  function zoom(f) { pps = clamp(pps * f, 4, 600); draw(); }
+
+  // ---------- обработка файла ----------
+  function scaleClips(s, f) {
+    P.lanes.forEach((l) => l.clips.forEach((c) => { if (c.src === s.id) { c.off /= f; c.dur /= f; c.fi /= f; c.fo /= f; } }));
+  }
+  async function runBusy(fn, btnBox) {
+    if (busy) return;
+    busy = true;
+    const bs = btnBox ? Array.from(btnBox.querySelectorAll('button')) : [];
+    bs.forEach((b) => { b.disabled = true; });
+    try { await fn(); } catch (e) { setStatus(e && e.message ? e.message : String(e), 'bad'); }
+    busy = false;
+    bs.forEach((b) => { b.disabled = false; });
     draw();
   }
-  function zoom(f) {
-    const mid = scrollSec + canvas.clientWidth / pps / 2;
-    pps = clamp(pps * f, 4, 600);
-    scrollSec = Math.max(0, mid - canvas.clientWidth / pps / 2);
-    syncScroll(); draw();
+  function infoText(s) {
+    if (!s.info) return '';
+    const k = s.info.key ? (s.info.keyless ? t('ed_keyless') : A.keyName(s.info.key) + (s.info.cents ? ' ' + (s.info.cents > 0 ? '+' : '') + s.info.cents + '¢' : '')) : '—';
+    return t('ed_found', k, s.info.bpm ? +s.info.bpm.toFixed(2) + ' BPM' : t('ed_nobpm'));
   }
-
-  // ---------- обработка дорожки ----------
-  function scaleClips(tr, f) { // темп ускорен в f раз: все длины в буфере делятся на f
-    tr.clips.forEach((c) => { c.off /= f; c.dur /= f; c.fi /= f; c.fo /= f; });
-  }
-  async function runBusy(fn) {
-    if (busy) return;
-    busy = true; updateBar();
-    ['ed-analyze', 'ed-apply-pitch', 'ed-to-key', 'ed-apply-bpm', 'ed-apply-speed', 'ed-reset'].forEach((id) => { $(id).disabled = true; });
-    try { await fn(); } catch (e) { say('ed-tstatus', e && e.message ? e.message : String(e), 'bad'); }
-    busy = false;
-    ['ed-analyze', 'ed-apply-pitch', 'ed-to-key', 'ed-apply-bpm', 'ed-apply-speed', 'ed-reset'].forEach((id) => { $(id).disabled = false; });
-    updateBar(); updatePanels(); draw();
-  }
-  async function analyzeTrack(tr) {
-    say('ed-tstatus', t('ed_analyzing'));
+  async function analyzeSource(s) {
+    setStatus(t('ed_analyzing'));
     await tick(); await tick();
-    const mono = A.toMono(tr.buf.ch, SR);
+    const mono = A.toMono(s.buf.ch, SR);
     const ak = A.analyzeKey(mono);
     await tick();
     const at = A.analyzeTempo(mono);
     const song = { key: ak.key, keyOverride: 'auto' };
     const r = A.resolveKey(song, 0.55, false);
-    tr.info = { key: ak.key, keyless: !!r.keyless, cents: A.songCents(song), bpm: at.bpm && at.bpm.bpm > 0 ? at.bpm.bpm : 0 };
-    say('ed-tstatus', '');
+    s.info = { key: ak.key, keyless: !!r.keyless, cents: A.songCents(song), bpm: at.bpm && at.bpm.bpm > 0 ? at.bpm.bpm : 0 };
+    setStatus('');
   }
-  async function shift(tr, semis) {
-    say('ed-tstatus', t('ed_busy'));
-    const out = await Dsp.pitchShift(tr.buf.ch, semis, (f) => say('ed-tstatus', t('ed_busy') + ' ' + Math.round(f * 100) + '%'));
+  async function shift(s, semis) {
+    setStatus(t('ed_busy'));
+    const out = await Dsp.pitchShift(s.buf.ch, semis, (f) => setStatus(t('ed_busy') + ' ' + Math.round(f * 100) + '%'));
     pushUndo();
-    setBuf(tr, out);
-    tr.semis += semis;
-    if (tr.info) tr.info = Object.assign({}, tr.info, { key: null, keyless: false, cents: 0 });
-    say('ed-tstatus', t('ed_shift_done', +semis.toFixed(2)), 'ok');
-    renderHeads();
+    setBuf(s, out); s.semis += semis;
+    if (s.info) s.info = Object.assign({}, s.info, { key: null, keyless: false, cents: 0 });
+    setStatus(t('ed_shift_done', +semis.toFixed(2)), 'ok');
     if (playing) restart();
   }
-  async function stretch(tr, f) {
+  async function stretch(s, f) {
     if (Math.abs(f - 1) < 1e-6) return;
-    say('ed-tstatus', t('ed_busy'));
-    const out = await Dsp.timeStretch(tr.buf.ch, f, (p) => say('ed-tstatus', t('ed_busy') + ' ' + Math.round(p * 100) + '%'));
+    setStatus(t('ed_busy'));
+    const out = await Dsp.timeStretch(s.buf.ch, f, (p) => setStatus(t('ed_busy') + ' ' + Math.round(p * 100) + '%'));
     pushUndo();
-    setBuf(tr, out);
-    scaleClips(tr, f);
-    tr.speed *= f;
-    if (tr.info && tr.info.bpm) tr.info = Object.assign({}, tr.info, { bpm: tr.info.bpm * f });
-    say('ed-tstatus', t('ed_speed_done', +f.toFixed(4)), 'ok');
-    syncScroll();
+    setBuf(s, out); scaleClips(s, f); s.speed *= f;
+    if (s.info && s.info.bpm) s.info = Object.assign({}, s.info, { bpm: s.info.bpm * f });
+    setStatus(t('ed_speed_done', +f.toFixed(4)), 'ok');
     if (playing) restart();
   }
   function octaveFactor(bpm, target) {
@@ -600,144 +766,84 @@
     while (b / 1.4142 > target) b /= 2;
     return target / b;
   }
-  $('ed-analyze').addEventListener('click', () => { const tr = selTrack(); if (tr) runBusy(async () => { await analyzeTrack(tr); updatePanels(); }); });
-  $('ed-apply-pitch').addEventListener('click', () => {
-    const tr = selTrack(), s = parseFloat($('ed-semis').value.replace(',', '.'));
-    if (tr && isFinite(s) && Math.abs(s) > 1e-6) runBusy(() => shift(tr, clamp(s, -24, 24)));
-  });
-  $('ed-to-key').addEventListener('click', () => {
-    const tr = selTrack(); if (!tr) return;
-    runBusy(async () => {
-      if (P.keyTonic < 0) { say('ed-tstatus', t('ed_need_key'), 'bad'); return; }
-      if (!tr.info || !tr.info.key) await analyzeTrack(tr);
-      const k = tr.info.key;
-      const bpm0 = tr.info.bpm;
-      if (tr.info.keyless) { say('ed-tstatus', t('ed_keyless_track'), 'bad'); return; }
-      if (k.mode !== P.keyMode) { say('ed-tstatus', t('ed_mode_mismatch') + A.keyName(k) + '.', 'bad'); return; }
-      let d = ((P.keyTonic - k.tonic) % 12 + 12) % 12;
-      if (d > 6) d -= 12;
-      const semis = d + ((+P.cents || 0) - (tr.info.cents || 0)) / 100;
-      if (Math.abs(semis) < 0.005) { say('ed-tstatus', t('ed_done'), 'ok'); return; }
-      await shift(tr, semis);
-      tr.info = { key: { tonic: P.keyTonic, mode: P.keyMode, score: k.score }, keyless: false, cents: +P.cents || 0, bpm: bpm0 };
-    });
-  });
-  $('ed-apply-bpm').addEventListener('click', () => {
-    const tr = selTrack(); if (!tr) return;
-    runBusy(async () => {
-      if (!tr.info) await analyzeTrack(tr);
-      if (!tr.info.bpm) { say('ed-tstatus', t('ed_nobpm'), 'bad'); return; }
-      await stretch(tr, octaveFactor(tr.info.bpm, P.bpm));
-    });
-  });
-  $('ed-apply-speed').addEventListener('click', () => {
-    const tr = selTrack(), f = parseFloat($('ed-factor').value.replace(',', '.'));
-    if (tr && isFinite(f) && f > 0.25 && f < 4) runBusy(() => stretch(tr, f));
-  });
-  $('ed-reset').addEventListener('click', () => {
-    const tr = selTrack(); if (!tr || (!tr.semis && tr.speed === 1)) return;
-    pushUndo();
-    scaleClips(tr, 1 / tr.speed);
-    setBuf(tr, tr.orig.ch);
-    tr.semis = 0; tr.speed = 1; tr.info = null;
-    // клипы не должны выходить за исходный буфер
-    tr.clips.forEach((c) => { c.off = clamp(c.off, 0, bufDur(tr) - 0.05); c.dur = Math.min(c.dur, bufDur(tr) - c.off); });
-    updatePanels(); syncScroll(); draw(); if (playing) restart();
-    say('ed-tstatus', t('ed_done'), 'ok');
-  });
+  async function matchKey(s) {
+    if (P.keyTonic < 0) { setStatus(t('ed_need_key'), 'bad'); return; }
+    if (!s.info || !s.info.key) await analyzeSource(s);
+    const k = s.info.key, bpm0 = s.info.bpm;
+    if (s.info.keyless) { setStatus(t('ed_keyless_track'), 'bad'); return; }
+    if (k.mode !== P.keyMode) { setStatus(t('ed_mode_mismatch') + A.keyName(k) + '.', 'bad'); return; }
+    let d = ((P.keyTonic - k.tonic) % 12 + 12) % 12;
+    if (d > 6) d -= 12;
+    const semis = d + ((+P.cents || 0) - (s.info.cents || 0)) / 100;
+    if (Math.abs(semis) < 0.005) { setStatus(t('ed_done'), 'ok'); return; }
+    await shift(s, semis);
+    s.info = { key: { tonic: P.keyTonic, mode: P.keyMode, score: k.score }, keyless: false, cents: +P.cents || 0, bpm: bpm0 };
+  }
 
-  // ---------- свойства клипа ----------
-  $('ed-gain').addEventListener('change', () => { const c = selClip(); const v = parseFloat($('ed-gain').value.replace(',', '.')); if (c && isFinite(v)) { pushUndo(); c.gain = dB(clamp(v, -60, 12)); updatePanels(); draw(); if (playing) restart(); } });
-  $('ed-fi').addEventListener('change', () => { const c = selClip(); const v = parseFloat($('ed-fi').value.replace(',', '.')); if (c && isFinite(v)) { pushUndo(); c.fi = clamp(v, 0, c.dur); updatePanels(); draw(); if (playing) restart(); } });
-  $('ed-fo').addEventListener('change', () => { const c = selClip(); const v = parseFloat($('ed-fo').value.replace(',', '.')); if (c && isFinite(v)) { pushUndo(); c.fo = clamp(v, 0, c.dur); updatePanels(); draw(); if (playing) restart(); } });
-  $('ed-split').addEventListener('click', split);
-  $('ed-dup').addEventListener('click', dupClip);
-  $('ed-del').addEventListener('click', delClip);
-
-  // ---------- панель проекта ----------
+  // ---------- кнопки, клавиши ----------
   $('ed-files').addEventListener('change', () => { const f = Array.from($('ed-files').files); $('ed-files').value = ''; if (f.length) addFiles(f); });
-  $('ed-bpm').addEventListener('change', () => { const v = parseFloat($('ed-bpm').value.replace(',', '.')); if (isFinite(v) && v >= 20 && v <= 400) P.bpm = v; $('ed-bpm').value = P.bpm; draw(); });
-  $('ed-grid').addEventListener('change', () => { P.grid = +$('ed-grid').value; draw(); });
-  $('ed-master').addEventListener('change', () => { const v = parseFloat($('ed-master').value.replace(',', '.')); P.master = isFinite(v) ? clamp(v, -30, 12) : 0; $('ed-master').value = P.master; if (playing) restart(); });
-  $('ed-cents').addEventListener('change', () => { const v = parseFloat($('ed-cents').value.replace(',', '.')); P.cents = isFinite(v) ? clamp(Math.round(v), -50, 50) : 0; $('ed-cents').value = P.cents; });
-  const keySel = $('ed-key');
-  (function fillKeys() {
-    keySel.innerHTML = '';
-    const o = document.createElement('option'); o.value = ''; o.setAttribute('data-i18n', 'ed_key_none'); o.textContent = t('ed_key_none'); keySel.appendChild(o);
-    ['major', 'minor'].forEach((mode) => {
-      for (let i = 0; i < 12; i++) {
-        const op = document.createElement('option');
-        op.value = i + '-' + mode; op.textContent = A.keyName({ tonic: i, mode });
-        keySel.appendChild(op);
-      }
-    });
-  })();
-  keySel.addEventListener('change', () => {
-    if (!keySel.value) { P.keyTonic = -1; return; }
-    const [a, m] = keySel.value.split('-');
-    P.keyTonic = +a; P.keyMode = m;
-  });
+  $('ed-empty-add').innerHTML = svg('plus');
+  $('ed-empty-add').setAttribute('aria-label', 'Add');
+  $('ed-empty-add').addEventListener('click', () => $('ed-files').click());
+  $('ed-undo').innerHTML = svg('undo'); $('ed-redo').innerHTML = svg('redo');
+  $('ed-stop').innerHTML = svg('start'); $('ed-zin').innerHTML = svg('zin'); $('ed-zout').innerHTML = svg('zout');
   $('ed-play').addEventListener('click', () => { if (playing) pause(); else play(); });
-  $('ed-stop').addEventListener('click', stopAll);
+  $('ed-stop').addEventListener('click', toStart);
   $('ed-undo').addEventListener('click', undo);
   $('ed-redo').addEventListener('click', redo);
   $('ed-zin').addEventListener('click', () => zoom(1.4));
   $('ed-zout').addEventListener('click', () => zoom(1 / 1.4));
-  $('ed-scroll').addEventListener('input', () => { scrollSec = +$('ed-scroll').value; draw(); });
+  $('ed-export-open').addEventListener('click', () => { sheet = 'export'; renderSheet(); renderTools(); $('ed-sheet').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   window.addEventListener('resize', draw);
-  window.addEventListener('langchange', () => { renderHeads(); updatePanels(); updateBar(); draw(); });
+  window.addEventListener('langchange', () => { renderTools(); renderSheet(); updateBar(); draw(); });
   window.addEventListener('tabshow', (e) => {
     document.body.classList.toggle('ed-wide', e.detail === 'editor');
-    if (e.detail === 'editor') { renderHeads(); syncScroll(); draw(); } else if (playing) pause();
+    if (e.detail === 'editor') { refresh(); } else if (playing) pause();
   });
   document.addEventListener('keydown', (e) => {
     if ($('tab-editor').hidden) return;
     const tg = e.target && e.target.tagName;
-    if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') { return; }
+    if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
     if (e.code === 'Space') { e.preventDefault(); if (playing) pause(); else play(); }
     else if (e.key === 's' || e.key === 'S' || e.key === 'ы' || e.key === 'Ы') { if (!e.ctrlKey && !e.metaKey) split(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delClip(); }
     else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z' || e.key === 'я')) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
     else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); }
+    else if (e.key === 'ArrowLeft') { seek(playhead - 20 / pps); }
+    else if (e.key === 'ArrowRight') { seek(playhead + 20 / pps); }
   });
 
   // ---------- экспорт ----------
   async function render() {
-    if (!P.tracks.some((x) => x.clips.length)) throw new Error(t('ed_no_clips'));
+    if (!P.lanes.some((x) => x.clips.length)) throw new Error(t('ed_no_clips'));
     const end = projectEnd();
     if (end > 900) throw new Error(t('ed_too_long'));
     getCtx();
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const len = Math.ceil((end + 0.05) * SR);
-    const oc = new OAC(2, len, SR);
+    const oc = new OAC(2, Math.ceil((end + 0.05) * SR), SR);
     schedule(oc, oc.destination, 0, 0, null);
     const buf = await oc.startRendering();
     const ch = [new Float32Array(buf.getChannelData(0)), new Float32Array(buf.getChannelData(1))];
     let peak = 0;
     ch.forEach((x) => { for (let i = 0; i < x.length; i++) { const v = x[i] < 0 ? -x[i] : x[i]; if (v > peak) peak = v; } });
-    if ($('ed-norm').checked && peak > 0.98) {
-      const k = 0.98 / peak;
-      ch.forEach((x) => { for (let i = 0; i < x.length; i++) x[i] *= k; });
-    }
+    if (exportNorm && peak > 0.98) { const k = 0.98 / peak; ch.forEach((x) => { for (let i = 0; i < x.length; i++) x[i] *= k; }); }
     return { ch, peak };
   }
-  async function exportBlob(kind) {
-    say('ed-estatus', t('ed_rendering'));
-    await tick();
+  async function exportBlob() {
+    setStatus(t('ed_rendering')); await tick();
     const r = await render();
-    const fmtSel = $('ed-fmt').value;
-    say('ed-estatus', t('ed_encoding'));
-    await tick();
-    const blob = fmtSel === 'wav' ? Out.encodeWav(r.ch, SR) : await Out.encodeMp3(r.ch, SR, (f) => say('ed-estatus', t('ed_encoding') + ' ' + Math.round(f * 100) + '%'));
-    say('ed-estatus', t('ed_exported', r.peak > 0 ? (20 * Math.log10(r.peak)).toFixed(1) : '−∞'), 'ok');
-    return { blob, ext: fmtSel };
+    setStatus(t('ed_encoding')); await tick();
+    const blob = exportFmt === 'wav' ? Out.encodeWav(r.ch, SR) : await Out.encodeMp3(r.ch, SR, (f) => setStatus(t('ed_encoding') + ' ' + Math.round(f * 100) + '%'));
+    setStatus(t('ed_exported', r.peak > 0 ? (20 * Math.log10(r.peak)).toFixed(1) : '−∞'), 'ok');
+    return { blob, ext: exportFmt };
   }
   async function exportRun(kind) {
     if (busy) return;
-    busy = true; updateBar();
+    busy = true;
+    ['ed-save', 'ed-to-upload'].forEach((id) => { const b = $(id); if (b) b.disabled = true; });
     try {
       pause();
-      const { blob, ext } = await exportBlob(kind);
+      const { blob, ext } = await exportBlob();
       const name = 'mashup.' + ext;
       if (kind === 'download') {
         const a = document.createElement('a');
@@ -745,21 +851,18 @@
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 60000);
       } else {
-        const file = new File([blob], name, { type: blob.type });
-        const dt = new DataTransfer(); dt.items.add(file);
+        const dt = new DataTransfer(); dt.items.add(new File([blob], name, { type: blob.type }));
         const inp = $('up-file'); inp.files = dt.files;
         inp.dispatchEvent(new Event('change', { bubbles: true }));
         location.hash = '#upload';
       }
-    } catch (e) { say('ed-estatus', e && e.message ? e.message : String(e), 'bad'); }
-    busy = false; updateBar();
+    } catch (e) { setStatus(e && e.message ? e.message : String(e), 'bad'); }
+    busy = false;
+    ['ed-save', 'ed-to-upload'].forEach((id) => { const b = $(id); if (b) b.disabled = false; });
   }
-  $('ed-save').addEventListener('click', () => exportRun('download'));
-  $('ed-to-upload').addEventListener('click', () => exportRun('upload'));
 
-  // тестовый доступ (для проверок)
-  self.MashaperEditor = { P, addFiles, split, draw, play, pause, undo, redo, exportBlob, setPps: (v) => { pps = v; } };
+  self.MashaperEditor = { P, addFiles, split, draw, play, pause, undo, redo, exportBlob, openSheet, setPps: (v) => { pps = v; draw(); }, setPlayhead: (v) => { playhead = v; draw(); }, getPlayhead: () => playhead, matchKey, shift, stretch, source, analyzeSource, setSelClip: (id) => { P.selClip = id; refresh(); } };
 
-  renderHeads(); updatePanels(); updateBar();
+  renderTools(); updateBar();
   if (I18n.apply) I18n.apply();
 })();
