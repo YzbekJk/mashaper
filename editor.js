@@ -11,6 +11,7 @@
       tab_editor: 'Редактор', ed_title: 'Редактор мэшапа', ed_export_btn: 'Экспорт',
       ed_hint: 'Тяните таймлайн, чтобы двигать курсор. Коснитесь клипа, чтобы выбрать его: потом его можно двигать (в том числе на другую дорожку) и обрезать за края. Щипок или Ctrl+колесо: масштаб. Пробел: плей, S: разрезать, Delete: удалить, Ctrl+Z: отмена.',
       ed_empty: 'Добавьте звук: каждый файл станет клипом на таймлайне.',
+      ed_env_title: 'Громкость', ed_env_hint: 'Выберите клип, чтобы менять громкость по точкам.', ed_env_add: '+ Точка', ed_env_del: 'Удалить точку', ed_env_reset: 'Сбросить',
       ed_t_add: 'Добавить', ed_t_project: 'Проект', ed_t_export: 'Экспорт', ed_t_back: 'Назад', ed_t_split: 'Разрезать', ed_t_vol: 'Громкость', ed_t_fade: 'Плавность', ed_t_speed: 'Темп', ed_t_pitch: 'Питч', ed_t_dup: 'Копия', ed_t_del: 'Удалить',
       ed_mute: 'Заглушить дорожку', ed_sh_close: 'Закрыть',
       ed_vol: 'Громкость клипа', ed_fi: 'Нарастание', ed_fo: 'Затухание',
@@ -31,6 +32,7 @@
       tab_editor: 'Editor', ed_title: 'Mashup editor', ed_export_btn: 'Export',
       ed_hint: 'Drag the timeline to move the cursor. Tap a clip to select it: then move it (also to another track) and trim by the edges. Pinch or Ctrl+wheel: zoom. Space: play, S: split, Delete: remove, Ctrl+Z: undo.',
       ed_empty: 'Add audio: each file becomes a clip on the timeline.',
+      ed_env_title: 'Volume', ed_env_hint: 'Select a clip to shape its volume with points.', ed_env_add: '+ Point', ed_env_del: 'Delete point', ed_env_reset: 'Reset',
       ed_t_add: 'Add', ed_t_project: 'Project', ed_t_export: 'Export', ed_t_back: 'Back', ed_t_split: 'Split', ed_t_vol: 'Volume', ed_t_fade: 'Fade', ed_t_speed: 'Tempo', ed_t_pitch: 'Pitch', ed_t_dup: 'Copy', ed_t_del: 'Delete',
       ed_mute: 'Mute track', ed_sh_close: 'Close',
       ed_vol: 'Clip volume', ed_fi: 'Fade in', ed_fo: 'Fade out',
@@ -133,16 +135,32 @@
     s.buf.ch.forEach((x, i) => ab.copyToChannel(x, i));
     return (s.ab = ab);
   }
+  const cloneClip = (c) => Object.assign({}, c, { env: c.env ? c.env.map((p) => Object.assign({}, p)) : null });
+  function envAt(cl, u) {
+    const en = cl.env;
+    if (!en || !en.length) return 1;
+    if (u <= en[0].t) return en[0].g;
+    for (let i = 1; i < en.length; i++) {
+      if (u <= en[i].t) { const a = en[i - 1], b = en[i]; return b.t === a.t ? b.g : a.g + (b.g - a.g) * (u - a.t) / (b.t - a.t); }
+    }
+    return en[en.length - 1].g;
+  }
+  function normalizeEnv(cl) {
+    if (!cl.env || !cl.env.length) { cl.env = null; return; }
+    const g0 = envAt(cl, 0), g1 = envAt(cl, cl.dur);
+    const inner = cl.env.filter((p) => p.t > 0.001 && p.t < cl.dur - 0.001);
+    cl.env = [{ t: 0, g: g0 }].concat(inner, [{ t: cl.dur, g: g1 }]);
+  }
   function snapshot() {
     return {
       sel: P.selClip,
       sources: P.sources.map((s) => Object.assign({}, s, { info: s.info ? Object.assign({}, s.info) : null })),
-      lanes: P.lanes.map((l) => Object.assign({}, l, { clips: l.clips.map((c) => Object.assign({}, c)) })),
+      lanes: P.lanes.map((l) => Object.assign({}, l, { clips: l.clips.map(cloneClip) })),
     };
   }
   function restore(s) {
     P.sources = s.sources.map((x) => Object.assign({}, x));
-    P.lanes = s.lanes.map((l) => Object.assign({}, l, { clips: l.clips.map((c) => Object.assign({}, c)) }));
+    P.lanes = s.lanes.map((l) => Object.assign({}, l, { clips: l.clips.map(cloneClip) }));
     P.selClip = s.sel;
     if (P.selClip && !findClip(P.selClip)) P.selClip = null;
     refresh(); if (playing) restart();
@@ -182,6 +200,11 @@
     p.setValueAtTime(val(skip), when);
     pts.forEach((pt) => { if (pt[0] > skip) p.linearRampToValueAtTime(pt[1], when + pt[0] - skip); });
   }
+  function envAuto(p, when, skip, cl) {
+    p.setValueAtTime(envAt(cl, skip), when);
+    cl.env.forEach((pt) => { if (pt.t > skip) p.linearRampToValueAtTime(pt.g, when + pt.t - skip); });
+    if (cl.dur > skip) p.linearRampToValueAtTime(envAt(cl, cl.dur), when + cl.dur - skip);
+  }
   function schedule(c, dest, from, base, nodes) {
     const master = c.createGain();
     master.gain.value = dB(P.master);
@@ -196,7 +219,11 @@
         node.buffer = audioBuf(s);
         const g = c.createGain();
         envelope(g.gain, when, skip, cl);
-        node.connect(g); g.connect(master);
+        if (cl.env && cl.env.length) {
+          const ge = c.createGain();
+          envAuto(ge.gain, when, skip, cl);
+          node.connect(g); g.connect(ge); ge.connect(master);
+        } else { node.connect(g); g.connect(master); }
         node.start(when, cl.off + skip, cl.dur - skip);
         if (nodes) nodes.push(node);
       });
@@ -301,7 +328,7 @@
           let i0 = Math.max(0, Math.floor(ta * SR / BLOCK)), i1 = Math.min(s.peaks.length, Math.max(i0 + 1, Math.ceil(tb * SR / BLOCK)));
           let m = 0;
           for (let k = i0; k < i1; k++) if (s.peaks[k] > m) m = s.peaks[k];
-          const a = Math.min(1, m * cl.gain) * amp;
+          const a = Math.min(1, m * cl.gain * envAt(cl, (x + 0.5 - xa) / pps)) * amp;
           g2.moveTo(x + 0.5, mid - a); g2.lineTo(x + 0.5, mid + a + 0.5);
         }
         g2.stroke();
@@ -343,6 +370,7 @@
     playhead = keep;
     $('ed-time').textContent = t('ed_tt', fmt(ph), fmt(projectEnd()));
     drawViz();
+    drawEnv(ph);
   }
   function drawViz() {
     const dpr = window.devicePixelRatio || 1, w = viz.clientWidth, h = viz.clientHeight;
@@ -362,6 +390,141 @@
     }
     gv.globalAlpha = 1;
   }
+
+
+  // ---------- полоса громкости (точки) ----------
+  const envCv = $('ed-env'), ge = envCv.getContext('2d');
+  const ENV_H = 130, ENV_PAD = 18;
+  let selPt = -1, selPtClip = null;
+  const yOf = (g) => ENV_PAD + (1 - g / 2) * (ENV_H - 2 * ENV_PAD);
+  const gOf = (y) => clamp((1 - (y - ENV_PAD) / (ENV_H - 2 * ENV_PAD)) * 2, 0, 2);
+  function drawEnv(ph) {
+    const dpr = window.devicePixelRatio || 1, w = envCv.clientWidth;
+    if (!w) return;
+    if (envCv.width !== Math.round(w * dpr) || envCv.height !== Math.round(ENV_H * dpr)) { envCv.width = Math.round(w * dpr); envCv.height = Math.round(ENV_H * dpr); }
+    ge.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ge.clearRect(0, 0, w, ENV_H);
+    ge.fillStyle = C.bg; ge.fillRect(0, 0, w, ENV_H);
+    const keep = playhead; playhead = ph;
+    const info = selInfo();
+    ge.font = '11px ' + getComputedStyle(document.body).fontFamily; ge.textBaseline = 'middle';
+    // уровни 0 / 100 / 200 %
+    [[0, '0%'], [1, '100%'], [2, '200%']].forEach(([g, lab]) => {
+      const y = Math.round(yOf(g)) + 0.5;
+      ge.strokeStyle = C.line; ge.setLineDash(g === 1 ? [] : [3, 4]);
+      ge.beginPath(); ge.moveTo(0, y); ge.lineTo(w, y); ge.stroke(); ge.setLineDash([]);
+      ge.fillStyle = C.mut; ge.fillText(lab, 6, y - 7);
+    });
+    if (!info) {
+      ge.fillStyle = C.mut; ge.textAlign = 'center'; ge.fillText(t('ed_env_hint'), w / 2, ENV_H / 2); ge.textAlign = 'left';
+    } else {
+      const cl = info.cl, xa = X(cl.start, w), xb = X(cl.start + cl.dur, w);
+      ge.fillStyle = 'rgba(255,255,255,.05)'; ge.fillRect(xa, 0, xb - xa, ENV_H);
+      ge.strokeStyle = 'rgba(255,255,255,.25)';
+      [xa, xb].forEach((x) => { ge.beginPath(); ge.moveTo(Math.round(x) + 0.5, 0); ge.lineTo(Math.round(x) + 0.5, ENV_H); ge.stroke(); });
+      // линия
+      const pts = (cl.env || []).slice();
+      const xs0 = Math.max(0, xa), xe0 = Math.min(w, xb);
+      ge.beginPath();
+      for (let x = Math.floor(xs0); x <= xe0; x += 2) { const y = yOf(envAt(cl, (x - xa) / pps)); if (x === Math.floor(xs0)) ge.moveTo(x, y); else ge.lineTo(x, y); }
+      ge.strokeStyle = C.acc; ge.lineWidth = 2.5; ge.stroke(); ge.lineWidth = 1;
+      ge.lineTo(xe0, ENV_H); ge.lineTo(Math.floor(xs0), ENV_H); ge.closePath(); ge.fillStyle = 'rgba(255,92,158,.16)'; ge.fill();
+      // точки
+      pts.forEach((p, i) => {
+        const x = xa + p.t * pps, y = yOf(p.g), sel = i === selPt && cl.id === selPtClip;
+        if (x < -10 || x > w + 10) return;
+        ge.beginPath(); ge.arc(x, y, sel ? 9 : 7, 0, Math.PI * 2);
+        ge.fillStyle = sel ? C.acc : C.fg; ge.fill(); ge.lineWidth = 2.5; ge.strokeStyle = sel ? C.fg : C.acc; ge.stroke(); ge.lineWidth = 1;
+        if (sel) { ge.fillStyle = C.fg; ge.textAlign = 'center'; ge.fillText(Math.round(p.g * 100) + '%', x, Math.max(10, y - 18)); ge.textAlign = 'left'; }
+      });
+    }
+    const cx = Math.round(w / 2) + 0.5;
+    ge.strokeStyle = C.fg; ge.lineWidth = 2; ge.beginPath(); ge.moveTo(cx, 0); ge.lineTo(cx, ENV_H); ge.stroke(); ge.lineWidth = 1;
+    playhead = keep;
+  }
+  let envDrag = null;
+  const envPos = (e) => { const r = envCv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width }; };
+  function envHit(p, cl) {
+    const xa = X(cl.start, p.w);
+    let best = -1, bd = 18;
+    (cl.env || []).forEach((pt, i) => { const d = Math.hypot(xa + pt.t * pps - p.x, yOf(pt.g) - p.y); if (d < bd) { bd = d; best = i; } });
+    return best;
+  }
+  function addPoint(cl, t, g) {
+    if (!cl.env) cl.env = [];
+    cl.env.push({ t: clamp(t, 0, cl.dur), g: clamp(g, 0, 2) });
+    cl.env.sort((a, b) => a.t - b.t);
+    return cl.env.findIndex((p) => p.t === clamp(t, 0, cl.dur) && p.g === clamp(g, 0, 2));
+  }
+  envCv.addEventListener('pointerdown', (e) => {
+    envCv.setPointerCapture(e.pointerId);
+    const p = envPos(e), info = selInfo();
+    if (playing) pause();
+    envDrag = { x0: p.x, ph0: playhead, type: 'pan', moved: false };
+    if (!info) return;
+    const cl = info.cl, xa = X(cl.start, p.w), xb = X(cl.start + cl.dur, p.w);
+    const i = envHit(p, cl);
+    if (i >= 0) { selPt = i; selPtClip = cl.id; envDrag = { type: 'pt', cl, snap: snapshot(), moved: false }; draw(); return; }
+    if (p.x >= xa && p.x <= xb && Math.abs(yOf(envAt(cl, (p.x - xa) / pps)) - p.y) < 16) {
+      const snap = snapshot();
+      const tt = (p.x - xa) / pps;
+      const idx = addPoint(cl, tt, envAt(cl, tt));
+      selPt = idx; selPtClip = cl.id; envDrag = { type: 'pt', cl, snap, moved: true, added: true };
+      draw();
+    }
+  });
+  envCv.addEventListener('pointermove', (e) => {
+    if (!envDrag) return;
+    const p = envPos(e);
+    if (envDrag.type === 'pan') {
+      if (Math.abs(p.x - envDrag.x0) > 4) envDrag.moved = true;
+      if (envDrag.moved) { playhead = Math.max(0, envDrag.ph0 - (p.x - envDrag.x0) / pps); draw(); }
+      return;
+    }
+    const cl = envDrag.cl, xa = X(cl.start, p.w);
+    const pt = cl.env && cl.env[selPt]; if (!pt) return;
+    envDrag.moved = true;
+    const lo = selPt > 0 ? cl.env[selPt - 1].t + 0.005 : 0, hi = selPt < cl.env.length - 1 ? cl.env[selPt + 1].t - 0.005 : cl.dur;
+    let tt = clamp((p.x - xa) / pps, lo, hi);
+    const sn = snapTime(cl.start + tt, cl.id); if (guide !== null) tt = clamp(sn - cl.start, lo, hi);
+    pt.t = tt;
+    let g = gOf(p.y);
+    if (Math.abs(g - 1) < 0.04) g = 1;
+    pt.g = g;
+    draw();
+  });
+  function envEnd(e) {
+    const d = envDrag; envDrag = null; guide = null;
+    if (!d) return;
+    if (d.type === 'pt' && d.moved) { pushUndo(d.snap); if (playing) restart(); }
+    else if (d.type === 'pan' && !d.moved) { selPt = -1; }
+    draw();
+  }
+  envCv.addEventListener('pointerup', envEnd);
+  envCv.addEventListener('pointercancel', envEnd);
+  envCv.addEventListener('dblclick', (e) => {
+    const info = selInfo(); if (!info) return;
+    const i = envHit(envPos(e), info.cl);
+    if (i >= 0) { pushUndo(); info.cl.env.splice(i, 1); if (!info.cl.env.length) info.cl.env = null; selPt = -1; draw(); if (playing) restart(); }
+  });
+  envCv.addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); pps = clamp(pps * (e.deltaY < 0 ? 1.2 : 1 / 1.2), 4, 600); draw(); } }, { passive: false });
+  $('ed-env-add').addEventListener('click', () => {
+    const info = selInfo(); if (!info) return;
+    const cl = info.cl, at = playing ? curTime() : playhead, tt = at - cl.start;
+    if (tt < 0 || tt > cl.dur) return;
+    pushUndo();
+    selPt = addPoint(cl, tt, envAt(cl, tt)); selPtClip = cl.id;
+    draw(); if (playing) restart();
+  });
+  $('ed-env-del').addEventListener('click', () => {
+    const info = selInfo(); if (!info || !info.cl.env || selPt < 0 || selPtClip !== info.cl.id) return;
+    pushUndo(); info.cl.env.splice(selPt, 1); if (!info.cl.env.length) info.cl.env = null; selPt = -1;
+    draw(); if (playing) restart();
+  });
+  $('ed-env-reset').addEventListener('click', () => {
+    const info = selInfo(); if (!info || !info.cl.env) return;
+    pushUndo(); info.cl.env = null; selPt = -1; draw(); if (playing) restart();
+  });
 
   // ---------- панель инструментов и листы ----------
   function toolBtn(icon, key, fn, opts) {
@@ -574,7 +737,8 @@
     if (!(at > cl.start + 0.02 && at < cl.start + cl.dur - 0.02)) return;
     pushUndo();
     const d = at - cl.start;
-    const right = Object.assign({}, cl, { id: uid++, start: at, off: cl.off + d, dur: cl.dur - d, fi: 0 });
+    const right = cloneClip(cl); right.id = uid++; right.start = at; right.off = cl.off + d; right.dur = cl.dur - d; right.fi = 0;
+    if (cl.env) { const gg = envAt(cl, d); right.env = [{ t: 0, g: gg }].concat(cl.env.filter((p) => p.t > d + 0.001).map((p) => ({ t: p.t - d, g: p.g }))); cl.env = cl.env.filter((p) => p.t < d - 0.001).concat([{ t: d, g: gg }]); }
     cl.dur = d; cl.fo = 0;
     info.lane.clips.push(right);
     P.selClip = right.id;
@@ -583,7 +747,7 @@
   function dupClip() {
     const info = selInfo(); if (!info) return;
     pushUndo();
-    const cl = info.cl, n = Object.assign({}, cl, { id: uid++, start: cl.start + cl.dur });
+    const cl = info.cl, n = cloneClip(cl); n.id = uid++; n.start = cl.start + cl.dur;
     let lane = P.lanes.find((l) => !l.clips.some((c) => c.start < n.start + n.dur && c.start + c.dur > n.start));
     if (!lane) lane = newLane();
     lane.clips.push(n); P.selClip = n.id;
@@ -633,7 +797,7 @@
     if (playing) pause();
     drag = { type: 'pending', x0: p.x, y0: p.y, ph0: playhead, h, moved: false };
     if (h.cl && h.mode !== 'body') {
-      drag.type = h.mode; drag.snap = snapshot(); drag.cl = h.cl; drag.start = h.cl.start; drag.off = h.cl.off; drag.dur = h.cl.dur;
+      drag.type = h.mode; drag.snap = snapshot(); drag.cl = h.cl; drag.start = h.cl.start; drag.off = h.cl.off; drag.dur = h.cl.dur; drag.env0 = h.cl.env ? h.cl.env.map((p) => Object.assign({}, p)) : null;
     } else if (h.cl && h.cl.id === P.selClip) {
       drag.type = 'pmove'; drag.cl = h.cl; drag.snap = snapshot(); drag.start = h.cl.start;
     }
@@ -680,6 +844,7 @@
       st = clamp(st, drag.start - drag.off, drag.start + drag.dur - 0.05);
       const d = st - drag.start;
       cl.start = st; cl.off = drag.off + d; cl.dur = drag.dur - d;
+      if (drag.env0) cl.env = drag.env0.map((p) => ({ t: p.t - d, g: p.g }));
     } else if (drag.type === 'trimR') {
       let end = snapTime(drag.start + drag.dur + dx / pps, cl.id);
       end = clamp(end, drag.start + 0.05, drag.start + (bufDur(s) - drag.off));
@@ -699,7 +864,7 @@
       refresh(); return;
     }
     if (d.type === 'pmove' && !d.moved) { refresh(); return; }
-    if (d.moved && d.snap && (d.type === 'move' || d.type === 'trimL' || d.type === 'trimR')) { pushUndo(d.snap); if (playing) restart(); }
+    if (d.moved && d.snap && (d.type === 'move' || d.type === 'trimL' || d.type === 'trimR')) { if (d.type !== 'move' && d.cl) normalizeEnv(d.cl); pushUndo(d.snap); if (playing) restart(); }
     refresh();
   }
   canvas.addEventListener('pointerup', endDrag);
@@ -712,7 +877,7 @@
 
   // ---------- обработка файла ----------
   function scaleClips(s, f) {
-    P.lanes.forEach((l) => l.clips.forEach((c) => { if (c.src === s.id) { c.off /= f; c.dur /= f; c.fi /= f; c.fo /= f; } }));
+    P.lanes.forEach((l) => l.clips.forEach((c) => { if (c.src === s.id) { c.off /= f; c.dur /= f; c.fi /= f; c.fo /= f; if (c.env) c.env.forEach((p) => { p.t /= f; }); } }));
   }
   async function runBusy(fn, btnBox) {
     if (busy) return;
@@ -861,7 +1026,7 @@
     ['ed-save', 'ed-to-upload'].forEach((id) => { const b = $(id); if (b) b.disabled = false; });
   }
 
-  self.MashaperEditor = { P, addFiles, split, draw, play, pause, undo, redo, exportBlob, openSheet, setPps: (v) => { pps = v; draw(); }, setPlayhead: (v) => { playhead = v; draw(); }, getPlayhead: () => playhead, matchKey, shift, stretch, source, analyzeSource, setSelClip: (id) => { P.selClip = id; refresh(); } };
+  self.MashaperEditor = { P, addFiles, split, draw, play, pause, undo, redo, exportBlob, openSheet, setPps: (v) => { pps = v; draw(); }, setPlayhead: (v) => { playhead = v; draw(); }, getPlayhead: () => playhead, matchKey, shift, stretch, source, analyzeSource, envAt, setSelClip: (id) => { P.selClip = id; refresh(); } };
 
   renderTools(); updateBar();
   if (I18n.apply) I18n.apply();

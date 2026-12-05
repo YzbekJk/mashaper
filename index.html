@@ -248,6 +248,15 @@
           <span data-i18n="ed_empty">Добавьте звук: каждый файл станет клипом на таймлайне.</span>
         </div>
       </div>
+      <div class="ce-envhead">
+        <span class="ce-envtitle" data-i18n="ed_env_title">Громкость</span>
+        <div class="ce-envbtns">
+          <button type="button" class="ce-chip" id="ed-env-add" data-i18n="ed_env_add">+ Точка</button>
+          <button type="button" class="ce-chip" id="ed-env-del" data-i18n="ed_env_del">Удалить точку</button>
+          <button type="button" class="ce-chip" id="ed-env-reset" data-i18n="ed_env_reset">Сбросить</button>
+        </div>
+      </div>
+      <canvas id="ed-env" class="ce-env"></canvas>
       <div class="ce-sheet" id="ed-sheet" hidden></div>
       <div class="ce-tools" id="ed-tools" role="toolbar"></div>
       <input type="file" id="ed-files" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" multiple hidden>

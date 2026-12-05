@@ -552,3 +552,7 @@ body.ed-wide main { max-width: 1000px; }
 .mode-one { display: flex; flex-direction: column; gap: 16px; }
 .one-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .one-h { margin: 8px 0 0; font: 700 1rem var(--font-body); }
+.ce-envhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 12px; }
+.ce-envtitle { font-weight: 700; font-size: 0.875rem; }
+.ce-envbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+.ce-env { display: block; width: 100%; height: 130px; touch-action: pan-y; cursor: crosshair; }
