@@ -254,7 +254,14 @@
         <div class="ce-envbtns">
           <button type="button" class="ce-chip" id="ed-env-add" data-i18n="ed_env_add">+ Точка</button>
           <button type="button" class="ce-chip" id="ed-env-del" data-i18n="ed_env_del">Удалить точку</button>
+          <button type="button" class="ce-chip" id="ed-env-step" aria-pressed="false" data-i18n="ed_env_step">Ступенями</button>
           <button type="button" class="ce-chip" id="ed-env-reset" data-i18n="ed_env_reset">Сбросить</button>
+        </div>
+        <div class="ce-envbtns" id="ed-env-limits">
+          <span class="ce-envtitle" data-i18n="ed_env_limit">Лимит</span>
+          <button type="button" class="ce-chip" data-max="2" aria-pressed="true">200%</button>
+          <button type="button" class="ce-chip" data-max="5" aria-pressed="false">500%</button>
+          <button type="button" class="ce-chip" data-max="10" aria-pressed="false">1000%</button>
         </div>
       </div>
       <canvas id="ed-env" class="ce-env"></canvas>

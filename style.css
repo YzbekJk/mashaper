@@ -514,7 +514,7 @@ body.ed-wide main { max-width: 1000px; }
 .ce-play:disabled { opacity: 0.3; }
 .ce-play svg { width: 22px; height: 22px; }
 .ce-tl { position: relative; background: var(--c-bg); border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); min-height: 150px; }
-.ce-canvas { display: block; width: 100%; touch-action: pan-y; }
+.ce-canvas { display: block; width: 100%; touch-action: none; }
 .ce-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--c-mut); font-size: 0.875rem; text-align: center; padding: 0 16px; }
 .ce-empty[hidden] { display: none; }
 .ce-bigadd { width: 56px; height: 56px; border-radius: 14px; border: 0; background: var(--c-fg); color: #14161F; cursor: pointer; display: grid; place-items: center; }
@@ -555,10 +555,13 @@ body.ed-wide main { max-width: 1000px; }
 .ce-envhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 12px; }
 .ce-envtitle { font-weight: 700; font-size: 0.875rem; }
 .ce-envbtns { display: flex; gap: 6px; flex-wrap: wrap; }
-.ce-env { display: block; width: 100%; height: 130px; touch-action: pan-y; cursor: crosshair; }
+.ce-env { display: block; width: 100%; height: 130px; touch-action: none; cursor: crosshair; }
 
 /* Библиотека */
 .lib-list { display: flex; flex-direction: column; gap: 14px; }
 .lib-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .lib-title { margin: 0; font: 700 1.0625rem var(--font-body); overflow-wrap: anywhere; }
 .lib-input { flex: 1 1 200px; min-width: 0; }
+
+.ce-chip[aria-pressed="true"] { background: var(--c-acc); border-color: var(--c-acc); color: #fff; }
+.ce-envbtns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

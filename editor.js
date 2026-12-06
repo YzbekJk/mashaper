@@ -12,7 +12,7 @@
       ed_hint: 'Тяните таймлайн, чтобы двигать курсор. Коснитесь клипа, чтобы выбрать его: потом его можно двигать (в том числе на другую дорожку) и обрезать за края. Щипок или Ctrl+колесо: масштаб. Пробел: плей, S: разрезать, Delete: удалить, Ctrl+Z: отмена.',
       ed_empty: 'Добавьте звук: каждый файл станет клипом на таймлайне.',
       ed_title_lbl: 'Название мэшапа', ed_to_lib_chk: 'Сохранять в библиотеку', ed_to_lib: 'В библиотеку', ed_saved_lib: 'Сохранено в библиотеку.',
-      ed_env_title: 'Громкость', ed_env_hint: 'Выберите клип, чтобы менять громкость по точкам.', ed_env_add: '+ Точка', ed_env_del: 'Удалить точку', ed_env_reset: 'Сбросить',
+      ed_env_title: 'Громкость', ed_env_hint: 'Выберите клип, чтобы менять громкость по точкам.', ed_env_add: '+ Точка', ed_env_del: 'Удалить точку', ed_env_reset: 'Сбросить', ed_env_step: 'Ступенями', ed_env_limit: 'Лимит',
       ed_t_add: 'Добавить', ed_t_project: 'Проект', ed_t_export: 'Экспорт', ed_t_back: 'Назад', ed_t_split: 'Разрезать', ed_t_vol: 'Громкость', ed_t_fade: 'Плавность', ed_t_speed: 'Темп', ed_t_pitch: 'Питч', ed_t_dup: 'Копия', ed_t_del: 'Удалить',
       ed_mute: 'Заглушить дорожку', ed_sh_close: 'Закрыть',
       ed_vol: 'Громкость клипа', ed_fi: 'Нарастание', ed_fo: 'Затухание',
@@ -34,7 +34,7 @@
       ed_hint: 'Drag the timeline to move the cursor. Tap a clip to select it: then move it (also to another track) and trim by the edges. Pinch or Ctrl+wheel: zoom. Space: play, S: split, Delete: remove, Ctrl+Z: undo.',
       ed_empty: 'Add audio: each file becomes a clip on the timeline.',
       ed_title_lbl: 'Mashup title', ed_to_lib_chk: 'Save to the library', ed_to_lib: 'To the library', ed_saved_lib: 'Saved to the library.',
-      ed_env_title: 'Volume', ed_env_hint: 'Select a clip to shape its volume with points.', ed_env_add: '+ Point', ed_env_del: 'Delete point', ed_env_reset: 'Reset',
+      ed_env_title: 'Volume', ed_env_hint: 'Select a clip to shape its volume with points.', ed_env_add: '+ Point', ed_env_del: 'Delete point', ed_env_reset: 'Reset', ed_env_step: 'Steps', ed_env_limit: 'Limit',
       ed_t_add: 'Add', ed_t_project: 'Project', ed_t_export: 'Export', ed_t_back: 'Back', ed_t_split: 'Split', ed_t_vol: 'Volume', ed_t_fade: 'Fade', ed_t_speed: 'Tempo', ed_t_pitch: 'Pitch', ed_t_dup: 'Copy', ed_t_del: 'Delete',
       ed_mute: 'Mute track', ed_sh_close: 'Close',
       ed_vol: 'Clip volume', ed_fi: 'Fade in', ed_fo: 'Fade out',
@@ -141,6 +141,11 @@
   function envAt(cl, u) {
     const en = cl.env;
     if (!en || !en.length) return 1;
+    if (cl.envStep) {
+      let v = 1;
+      for (let i = 0; i < en.length; i++) { if (en[i].t <= u + 1e-9) v = en[i].g; else break; }
+      return v;
+    }
     if (u <= en[0].t) return en[0].g;
     for (let i = 1; i < en.length; i++) {
       if (u <= en[i].t) { const a = en[i - 1], b = en[i]; return b.t === a.t ? b.g : a.g + (b.g - a.g) * (u - a.t) / (b.t - a.t); }
@@ -204,6 +209,7 @@
   }
   function envAuto(p, when, skip, cl) {
     p.setValueAtTime(envAt(cl, skip), when);
+    if (cl.envStep) { cl.env.forEach((pt) => { if (pt.t > skip) p.setValueAtTime(pt.g, when + pt.t - skip); }); return; }
     cl.env.forEach((pt) => { if (pt.t > skip) p.linearRampToValueAtTime(pt.g, when + pt.t - skip); });
     if (cl.dur > skip) p.linearRampToValueAtTime(envAt(cl, cl.dur), when + cl.dur - skip);
   }
@@ -398,8 +404,24 @@
   const envCv = $('ed-env'), ge = envCv.getContext('2d');
   const ENV_H = 130, ENV_PAD = 18;
   let selPt = -1, selPtClip = null;
-  const yOf = (g) => ENV_PAD + (1 - g / 2) * (ENV_H - 2 * ENV_PAD);
-  const gOf = (y) => clamp((1 - (y - ENV_PAD) / (ENV_H - 2 * ENV_PAD)) * 2, 0, 2);
+  let envMax = 2;
+  const ENV_CAP = 10;
+  const yOf = (g) => { const pos = envMax <= 2 ? g / 2 : Math.sqrt(Math.max(0, g) / envMax); return ENV_PAD + (1 - Math.min(1.08, pos)) * (ENV_H - 2 * ENV_PAD); };
+  const gOf = (y) => {
+    const pos = clamp(1 - (y - ENV_PAD) / (ENV_H - 2 * ENV_PAD), 0, 1);
+    return clamp(envMax <= 2 ? pos * 2 : pos * pos * envMax, 0, envMax);
+  };
+  function syncEnvUi() {
+    document.querySelectorAll('#ed-env-limits [data-max]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.max) === envMax)));
+    const info = selInfo(), b = $('ed-env-step');
+    if (b) b.setAttribute('aria-pressed', String(!!(info && info.cl.envStep)));
+  }
+  function fitEnvMax(cl) {
+    if (!cl || !cl.env) return;
+    const m = Math.max.apply(null, cl.env.map((p) => p.g).concat([1]));
+    const need = m > 5.001 ? 10 : m > 2.001 ? 5 : 2;
+    if (need > envMax) envMax = need;
+  }
   function drawEnv(ph) {
     const dpr = window.devicePixelRatio || 1, w = envCv.clientWidth;
     if (!w) return;
@@ -409,9 +431,11 @@
     ge.fillStyle = C.bg; ge.fillRect(0, 0, w, ENV_H);
     const keep = playhead; playhead = ph;
     const info = selInfo();
+    if (info) fitEnvMax(info.cl);
+    syncEnvUi();
     ge.font = '11px ' + getComputedStyle(document.body).fontFamily; ge.textBaseline = 'middle';
     // уровни 0 / 100 / 200 %
-    [[0, '0%'], [1, '100%'], [2, '200%']].forEach(([g, lab]) => {
+    [[0, '0%'], [1, '100%'], [2, '200%'], [5, '500%'], [10, '1000%']].filter(([g]) => g <= envMax).forEach(([g, lab]) => {
       const y = Math.round(yOf(g)) + 0.5;
       ge.strokeStyle = C.line; ge.setLineDash(g === 1 ? [] : [3, 4]);
       ge.beginPath(); ge.moveTo(0, y); ge.lineTo(w, y); ge.stroke(); ge.setLineDash([]);
@@ -428,7 +452,13 @@
       const pts = (cl.env || []).slice();
       const xs0 = Math.max(0, xa), xe0 = Math.min(w, xb);
       ge.beginPath();
-      for (let x = Math.floor(xs0); x <= xe0; x += 2) { const y = yOf(envAt(cl, (x - xa) / pps)); if (x === Math.floor(xs0)) ge.moveTo(x, y); else ge.lineTo(x, y); }
+      const stp = cl.envStep ? 1 : 2;
+      let py = null;
+      for (let x = Math.floor(xs0); x <= xe0; x += stp) {
+        const y = yOf(envAt(cl, (x - xa) / pps));
+        if (x === Math.floor(xs0)) ge.moveTo(x, y); else { if (cl.envStep && py !== null && y !== py) ge.lineTo(x, py); ge.lineTo(x, y); }
+        py = y;
+      }
       ge.strokeStyle = C.acc; ge.lineWidth = 2.5; ge.stroke(); ge.lineWidth = 1;
       ge.lineTo(xe0, ENV_H); ge.lineTo(Math.floor(xs0), ENV_H); ge.closePath(); ge.fillStyle = 'rgba(255,92,158,.16)'; ge.fill();
       // точки
@@ -454,9 +484,9 @@
   }
   function addPoint(cl, t, g) {
     if (!cl.env) cl.env = [];
-    cl.env.push({ t: clamp(t, 0, cl.dur), g: clamp(g, 0, 2) });
+    cl.env.push({ t: clamp(t, 0, cl.dur), g: clamp(g, 0, ENV_CAP) });
     cl.env.sort((a, b) => a.t - b.t);
-    return cl.env.findIndex((p) => p.t === clamp(t, 0, cl.dur) && p.g === clamp(g, 0, 2));
+    return cl.env.findIndex((p) => p.t === clamp(t, 0, cl.dur) && p.g === clamp(g, 0, ENV_CAP));
   }
   envCv.addEventListener('pointerdown', (e) => {
     envCv.setPointerCapture(e.pointerId);
@@ -480,7 +510,11 @@
     const p = envPos(e);
     if (envDrag.type === 'pan') {
       if (Math.abs(p.x - envDrag.x0) > 4) envDrag.moved = true;
-      if (envDrag.moved) { playhead = Math.max(0, envDrag.ph0 - (p.x - envDrag.x0) / pps); draw(); }
+      if (envDrag.moved) {
+        playhead = Math.max(0, envDrag.ph0 - (p.x - envDrag.x0) / pps); draw();
+        if (e.pointerType === 'touch' && envDrag.ly !== undefined) window.scrollBy(0, envDrag.ly - e.clientY);
+      }
+      envDrag.ly = e.clientY;
       return;
     }
     const cl = envDrag.cl, xa = X(cl.start, p.w);
@@ -523,9 +557,16 @@
     pushUndo(); info.cl.env.splice(selPt, 1); if (!info.cl.env.length) info.cl.env = null; selPt = -1;
     draw(); if (playing) restart();
   });
+  $('ed-env-step').addEventListener('click', () => {
+    const info = selInfo(); if (!info) return;
+    pushUndo(); info.cl.envStep = !info.cl.envStep; draw(); if (playing) restart();
+  });
+  document.querySelectorAll('#ed-env-limits [data-max]').forEach((b) => b.addEventListener('click', () => {
+    envMax = Number(b.dataset.max); draw();
+  }));
   $('ed-env-reset').addEventListener('click', () => {
     const info = selInfo(); if (!info || !info.cl.env) return;
-    pushUndo(); info.cl.env = null; selPt = -1; draw(); if (playing) restart();
+    pushUndo(); info.cl.env = null; info.cl.envStep = false; selPt = -1; draw(); if (playing) restart();
   });
 
   // ---------- панель инструментов и листы ----------
@@ -600,7 +641,7 @@
     const redraw = () => { draw(); };
     if (sheet === 'vol') {
       const c = info.cl;
-      box.appendChild(slider(t('ed_vol'), 0, 200, 1, Math.round(c.gain * 100), (v) => v + '%', (v) => { c.gain = v / 100; redraw(); }, () => { if (playing) restart(); }));
+      box.appendChild(slider(t('ed_vol'), 0, 1000, 1, Math.round(c.gain * 100), (v) => v + '%', (v) => { c.gain = v / 100; redraw(); }, () => { if (playing) restart(); }));
     } else if (sheet === 'fade') {
       const c = info.cl, mx = Math.max(0.1, Math.min(15, c.dur / 2));
       box.appendChild(slider(t('ed_fi'), 0, mx.toFixed(2), 0.05, Math.min(c.fi, mx), (v) => v.toFixed(2) + ' c', (v) => { c.fi = v; redraw(); }, () => { if (playing) restart(); }));
@@ -837,9 +878,14 @@
     if (drag.type === 'pending' || drag.type === 'pmove') {
       if (Math.abs(dx) < 5 && Math.abs(p.y - drag.y0) < 5) return;
       drag.type = drag.type === 'pending' ? 'pan' : 'move';
+      if (drag.type === 'pan') drag.ly = e.clientY;
     }
     drag.moved = true;
-    if (drag.type === 'pan') { playhead = Math.max(0, drag.ph0 - dx / pps); draw(); return; }
+    if (drag.type === 'pan') {
+      playhead = Math.max(0, drag.ph0 - dx / pps); draw();
+      if (e.pointerType === 'touch' && drag.ly !== undefined) window.scrollBy(0, drag.ly - e.clientY);
+      drag.ly = e.clientY; return;
+    }
     const cl = drag.cl;
     const s = source(cl.src);
     if (drag.type === 'move') {
