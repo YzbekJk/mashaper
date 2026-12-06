@@ -12,7 +12,7 @@
       ed_hint: 'Тяните таймлайн, чтобы двигать курсор. Коснитесь клипа, чтобы выбрать его: потом его можно двигать (в том числе на другую дорожку) и обрезать за края. Щипок или Ctrl+колесо: масштаб. Пробел: плей, S: разрезать, Delete: удалить, Ctrl+Z: отмена.',
       ed_empty: 'Добавьте звук: каждый файл станет клипом на таймлайне.',
       ed_title_lbl: 'Название мэшапа', ed_to_lib_chk: 'Сохранять в библиотеку', ed_to_lib: 'В библиотеку', ed_saved_lib: 'Сохранено в библиотеку.',
-      ed_env_title: 'Громкость', ed_env_hint: 'Выберите клип, чтобы менять громкость по точкам.', ed_env_add: '+ Точка', ed_env_del: 'Удалить точку', ed_env_reset: 'Сбросить', ed_env_step: 'Ступенями', ed_env_limit: 'Лимит',
+      ed_env_title: 'Громкость', ed_env_hint: 'Выберите клип, чтобы менять громкость по точкам.', ed_env_add: '+ Точка', ed_env_del: 'Удалить точку', ed_env_reset: 'Сбросить', ed_env_step: 'Ступенями', ed_undo: 'Назад', ed_redo: 'Вперёд', ed_physics: 'Физика прокрутки (инерция)', ed_on: 'Вкл', ed_off: 'Выкл', ed_env_limit: 'Лимит',
       ed_t_add: 'Добавить', ed_t_project: 'Проект', ed_t_export: 'Экспорт', ed_t_back: 'Назад', ed_t_split: 'Разрезать', ed_t_vol: 'Громкость', ed_t_fade: 'Плавность', ed_t_speed: 'Темп', ed_t_pitch: 'Питч', ed_t_dup: 'Копия', ed_t_del: 'Удалить',
       ed_mute: 'Заглушить дорожку', ed_sh_close: 'Закрыть',
       ed_vol: 'Громкость клипа', ed_fi: 'Нарастание', ed_fo: 'Затухание',
@@ -34,7 +34,7 @@
       ed_hint: 'Drag the timeline to move the cursor. Tap a clip to select it: then move it (also to another track) and trim by the edges. Pinch or Ctrl+wheel: zoom. Space: play, S: split, Delete: remove, Ctrl+Z: undo.',
       ed_empty: 'Add audio: each file becomes a clip on the timeline.',
       ed_title_lbl: 'Mashup title', ed_to_lib_chk: 'Save to the library', ed_to_lib: 'To the library', ed_saved_lib: 'Saved to the library.',
-      ed_env_title: 'Volume', ed_env_hint: 'Select a clip to shape its volume with points.', ed_env_add: '+ Point', ed_env_del: 'Delete point', ed_env_reset: 'Reset', ed_env_step: 'Steps', ed_env_limit: 'Limit',
+      ed_env_title: 'Volume', ed_env_hint: 'Select a clip to shape its volume with points.', ed_env_add: '+ Point', ed_env_del: 'Delete point', ed_env_reset: 'Reset', ed_env_step: 'Steps', ed_undo: 'Undo', ed_redo: 'Redo', ed_physics: 'Scroll physics (inertia)', ed_on: 'On', ed_off: 'Off', ed_env_limit: 'Limit',
       ed_t_add: 'Add', ed_t_project: 'Project', ed_t_export: 'Export', ed_t_back: 'Back', ed_t_split: 'Split', ed_t_vol: 'Volume', ed_t_fade: 'Fade', ed_t_speed: 'Tempo', ed_t_pitch: 'Pitch', ed_t_dup: 'Copy', ed_t_del: 'Delete',
       ed_mute: 'Mute track', ed_sh_close: 'Close',
       ed_vol: 'Clip volume', ed_fi: 'Fade in', ed_fo: 'Fade out',
@@ -240,6 +240,7 @@
   const curTime = () => (playing ? playFrom + (ctx.currentTime - playCtxT) : playhead);
   function stopNodes() { live.forEach((n) => { try { n.stop(); } catch (e) { /* ок */ } try { n.disconnect(); } catch (e) { /* ок */ } }); live = []; }
   async function play() {
+    stopMomentum();
     if (playing || !P.lanes.length) return;
     let c;
     try { c = getCtx(); } catch (e) { setStatus(e.message, 'bad'); return; }
@@ -489,7 +490,7 @@
     return cl.env.findIndex((p) => p.t === clamp(t, 0, cl.dur) && p.g === clamp(g, 0, ENV_CAP));
   }
   envCv.addEventListener('pointerdown', (e) => {
-    envCv.setPointerCapture(e.pointerId);
+    envCv.setPointerCapture(e.pointerId); stopMomentum();
     const p = envPos(e), info = selInfo();
     if (playing) pause();
     envDrag = { x0: p.x, ph0: playhead, type: 'pan', moved: false };
@@ -514,7 +515,7 @@
         playhead = Math.max(0, envDrag.ph0 - (p.x - envDrag.x0) / pps); draw();
         if (e.pointerType === 'touch' && envDrag.ly !== undefined) window.scrollBy(0, envDrag.ly - e.clientY);
       }
-      envDrag.ly = e.clientY;
+      envDrag.ly = e.clientY; if (envDrag.moved) trackV(envDrag);
       return;
     }
     const cl = envDrag.cl, xa = X(cl.start, p.w);
@@ -534,6 +535,7 @@
     if (!d) return;
     if (d.type === 'pt' && d.moved) { pushUndo(d.snap); if (playing) restart(); }
     else if (d.type === 'pan' && !d.moved) { selPt = -1; }
+    else if (d.type === 'pan' && d.moved && e.type === 'pointerup') fling(d);
     draw();
   }
   envCv.addEventListener('pointerup', envEnd);
@@ -690,7 +692,11 @@
       cents.addEventListener('change', () => { const v = num(cents.value); P.cents = isFinite(v) ? clamp(Math.round(v), -50, 50) : 0; cents.value = P.cents; });
       const master = el('input'); master.type = 'text'; master.inputMode = 'decimal'; master.value = P.master;
       master.addEventListener('change', () => { const v = num(master.value); P.master = isFinite(v) ? clamp(v, -30, 12) : 0; master.value = P.master; if (playing) restart(); });
-      g.append(f(t('ed_proj_bpm'), bpm), f(t('ed_proj_grid'), grid), f(t('ed_proj_key'), key), f(t('ed_proj_cents'), cents), f(t('ed_proj_master'), master));
+      const phys = el('select');
+      [['1', 'ed_on'], ['0', 'ed_off']].forEach(([v, k]) => { const o = el('option', '', t(k)); o.value = v; phys.appendChild(o); });
+      phys.value = physics ? '1' : '0';
+      phys.addEventListener('change', () => { physics = phys.value === '1'; if (!physics) stopMomentum(); try { localStorage.setItem('mashaper.ed.physics', phys.value); } catch (e) {} });
+      g.append(f(t('ed_physics'), phys), f(t('ed_proj_bpm'), bpm), f(t('ed_proj_grid'), grid), f(t('ed_proj_key'), key), f(t('ed_proj_cents'), cents), f(t('ed_proj_master'), master));
       box.appendChild(g);
     } else if (sheet === 'export') {
       const g = el('div', 'ce-grid');
@@ -842,7 +848,7 @@
     return { row, lane };
   }
   canvas.addEventListener('pointerdown', (e) => {
-    canvas.setPointerCapture(e.pointerId);
+    canvas.setPointerCapture(e.pointerId); stopMomentum();
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 2) {
       const [a, b] = Array.from(ptrs.values());
@@ -884,7 +890,7 @@
     if (drag.type === 'pan') {
       playhead = Math.max(0, drag.ph0 - dx / pps); draw();
       if (e.pointerType === 'touch' && drag.ly !== undefined) window.scrollBy(0, drag.ly - e.clientY);
-      drag.ly = e.clientY; return;
+      drag.ly = e.clientY; trackV(drag); return;
     }
     const cl = drag.cl;
     const s = source(cl.src);
@@ -920,6 +926,7 @@
     if (ptrs.size > 0 && drag && drag.type === 'pinch') { if (ptrs.size < 2) drag = { type: 'none' }; return; }
     const d = drag; drag = null; guide = null;
     if (!d) return;
+    if (d.type === 'pan' && d.moved && e.type === 'pointerup') fling(d);
     if (d.type === 'pending' && !d.moved && e.type === 'pointerup') {
       if (d.h.ruler) seek(secAt(d.x0, cpos(e).w));
       else if (d.h.cl) P.selClip = d.h.cl.id;
@@ -936,6 +943,30 @@
     if (e.ctrlKey || e.metaKey) { e.preventDefault(); pps = clamp(pps * (e.deltaY < 0 ? 1.2 : 1 / 1.2), 4, 600); draw(); }
     else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) { e.preventDefault(); if (playing) pause(); playhead = Math.max(0, playhead + (e.deltaX || e.deltaY) / pps); draw(); }
   }, { passive: false });
+  // ---------- инерция прокрутки ----------
+  let physics = true, momRaf = 0;
+  try { physics = localStorage.getItem('mashaper.ed.physics') !== '0'; } catch (e) {}
+  function stopMomentum() { if (momRaf) { cancelAnimationFrame(momRaf); momRaf = 0; } }
+  function trackV(d) { const n = performance.now(); (d.vs = d.vs || []).push([n, playhead]); if (d.vs.length > 8) d.vs.shift(); }
+  function fling(d) {
+    if (!physics || !d || !d.vs || d.vs.length < 2) return;
+    const now = performance.now(), last = d.vs[d.vs.length - 1];
+    if (now - last[0] > 90) return;
+    const first = d.vs.find((v) => last[0] - v[0] <= 100) || d.vs[0];
+    const dt = last[0] - first[0]; if (dt < 8) return;
+    let v = (last[1] - first[1]) / dt; // сек / мс
+    if (Math.abs(v * pps) < 0.15) return;
+    let prev = now;
+    const step = (ts) => {
+      const dtt = Math.min(40, ts - prev); prev = ts;
+      playhead = Math.max(0, playhead + v * dtt);
+      v *= Math.exp(-dtt / 350);
+      draw();
+      if (Math.abs(v * pps) < 0.02 || (playhead <= 0 && v < 0)) { momRaf = 0; return; }
+      momRaf = requestAnimationFrame(step);
+    };
+    momRaf = requestAnimationFrame(step);
+  }
   function zoom(f) { pps = clamp(pps * f, 4, 600); draw(); }
 
   // ---------- обработка файла ----------
@@ -1013,7 +1044,7 @@
   $('ed-empty-add').innerHTML = svg('plus');
   $('ed-empty-add').setAttribute('aria-label', 'Add');
   $('ed-empty-add').addEventListener('click', () => $('ed-files').click());
-  $('ed-undo').innerHTML = svg('undo'); $('ed-redo').innerHTML = svg('redo');
+  $('ed-undo').innerHTML = svg('undo') + '<b>' + t('ed_undo') + '</b>'; $('ed-redo').innerHTML = svg('redo') + '<b>' + t('ed_redo') + '</b>';
   $('ed-stop').innerHTML = svg('start'); $('ed-zin').innerHTML = svg('zin'); $('ed-zout').innerHTML = svg('zout');
   $('ed-play').addEventListener('click', () => { if (playing) pause(); else play(); });
   $('ed-stop').addEventListener('click', toStart);
@@ -1023,7 +1054,7 @@
   $('ed-zout').addEventListener('click', () => zoom(1 / 1.4));
   $('ed-export-open').addEventListener('click', () => { sheet = 'export'; renderSheet(); renderTools(); $('ed-sheet').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   window.addEventListener('resize', draw);
-  window.addEventListener('langchange', () => { renderTools(); renderSheet(); updateBar(); draw(); });
+  window.addEventListener('langchange', () => { $('ed-undo').innerHTML = svg('undo') + '<b>' + t('ed_undo') + '</b>'; $('ed-redo').innerHTML = svg('redo') + '<b>' + t('ed_redo') + '</b>'; renderTools(); renderSheet(); updateBar(); draw(); });
   window.addEventListener('tabshow', (e) => {
     document.body.classList.toggle('ed-wide', e.detail === 'editor');
     if (e.detail === 'editor') { refresh(); } else if (playing) pause();
@@ -1097,7 +1128,7 @@
     ['ed-save', 'ed-to-upload', 'ed-to-lib'].forEach((id) => { const b = $(id); if (b) b.disabled = false; });
   }
 
-  self.MashaperEditor = { P, addFiles, split, draw, play, pause, undo, redo, exportBlob, openSheet, setPps: (v) => { pps = v; draw(); }, setPlayhead: (v) => { playhead = v; draw(); }, getPlayhead: () => playhead, matchKey, shift, stretch, source, analyzeSource, envAt, setSelClip: (id) => { P.selClip = id; refresh(); } };
+  self.MashaperEditor = { P, addFiles, split, draw, play, pause, undo, redo, exportBlob, openSheet, setPps: (v) => { pps = v; draw(); }, setPlayhead: (v) => { playhead = v; draw(); }, getPlayhead: () => playhead, setPhysics: (v) => { physics = v; }, matchKey, shift, stretch, source, analyzeSource, envAt, setSelClip: (id) => { P.selClip = id; refresh(); } };
 
   renderTools(); updateBar();
   if (I18n.apply) I18n.apply();
