@@ -130,6 +130,17 @@
     }
     return p;
   }
+  function peakLevels(s) {
+    if (s.pk && s.pk.src === s.peaks) return s.pk.lv;
+    const lv = [s.peaks];
+    while (lv[lv.length - 1].length > 4) {
+      const a = lv[lv.length - 1], n = Math.ceil(a.length / 2), b = new Float32Array(n);
+      for (let i = 0; i < n; i++) { const x = a[2 * i], y = 2 * i + 1 < a.length ? a[2 * i + 1] : 0; b[i] = x > y ? x : y; }
+      lv.push(b);
+    }
+    s.pk = { src: s.peaks, lv };
+    return lv;
+  }
   function setBuf(s, ch) { s.buf = { ch }; s.peaks = makePeaks(ch); s.ab = null; }
   function audioBuf(s) {
     if (s.ab) return s.ab;
@@ -258,7 +269,7 @@
   function loop() {
     if (!playing) return;
     if (curTime() >= projectEnd() + 0.05) { playhead = projectEnd(); playing = false; stopNodes(); updateBar(); draw(); return; }
-    draw();
+    drawNow();
     raf = requestAnimationFrame(loop);
   }
   function seek(s) {
@@ -268,9 +279,11 @@
   }
 
   // ---------- рисование ----------
+  let FF = null;
+  const ff = () => FF || (FF = getComputedStyle(document.body).fontFamily);
   const C = { bg: '#0d0d11', line: '#26262e', mut: '#8e8ea0', fg: '#f2f2f6', acc: '#FF5C9E' };
   function sizeCanvas() {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = canvas.clientWidth, rows = Math.max(3, P.lanes.length + 1), h = RULER + rows * LANE;
     canvas.style.height = h + 'px';
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
@@ -280,15 +293,18 @@
   const X = (sec, w) => w / 2 + (sec - playhead) * pps;
   const secAt = (x, w) => playhead + (x - w / 2) / pps;
   const rr = (x, y, w, h, r) => { g2.beginPath(); g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r); g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.closePath(); };
-  function draw() {
-    if ($('tab-editor').hidden) return;
+  let drawRaf = 0;
+  function draw() { if (!drawRaf) drawRaf = requestAnimationFrame(drawNow); }
+  function drawNow() {
+    drawRaf = 0;
+    if ($('tab-editor').hidden || document.hidden) return;
     const { w, h } = sizeCanvas();
     const ph = playing ? curTime() : playhead;
     const keep = playhead; playhead = ph; // центр таймлайна = текущее время
     g2.clearRect(0, 0, w, h);
     g2.fillStyle = C.bg; g2.fillRect(0, 0, w, h);
     const t0 = secAt(0, w), t1 = secAt(w, w);
-    g2.font = '11px ' + getComputedStyle(document.body).fontFamily;
+    g2.font = '11px ' + ff();
     g2.textBaseline = 'middle';
     // сетка по долям
     const beat = 60 / P.bpm;
@@ -332,17 +348,20 @@
         g2.beginPath();
         const mid = top + ch / 2 + 5, amp = (ch - 22) / 2;
         const xs = Math.max(0, Math.floor(xa)), xe = Math.min(w, Math.ceil(xb));
+        const lvs = peakLevels(s), per = SR / BLOCK / pps;
+        const L = Math.max(0, Math.min(lvs.length - 1, Math.floor(Math.log2(Math.max(1, per)))));
+        const pk = lvs[L], scl = SR / BLOCK / (1 << L), hasEnv = cl.env && cl.env.length;
         for (let x = xs; x < xe; x++) {
           const ta = cl.off + (x - xa) / pps, tb = cl.off + (x + 1 - xa) / pps;
-          let i0 = Math.max(0, Math.floor(ta * SR / BLOCK)), i1 = Math.min(s.peaks.length, Math.max(i0 + 1, Math.ceil(tb * SR / BLOCK)));
+          let i0 = Math.max(0, Math.floor(ta * scl)), i1 = Math.min(pk.length, Math.max(i0 + 1, Math.ceil(tb * scl)));
           let m = 0;
-          for (let k = i0; k < i1; k++) if (s.peaks[k] > m) m = s.peaks[k];
-          const a = Math.min(1, m * cl.gain * envAt(cl, (x + 0.5 - xa) / pps)) * amp;
+          for (let k = i0; k < i1; k++) if (pk[k] > m) m = pk[k];
+          const a = Math.min(1, m * cl.gain * (hasEnv ? envAt(cl, (x + 0.5 - xa) / pps) : 1)) * amp;
           g2.moveTo(x + 0.5, mid - a); g2.lineTo(x + 0.5, mid + a + 0.5);
         }
         g2.stroke();
         // название
-        g2.fillStyle = 'rgba(255,255,255,.85)'; g2.font = '600 11px ' + getComputedStyle(document.body).fontFamily;
+        g2.fillStyle = 'rgba(255,255,255,.85)'; g2.font = '600 11px ' + ff();
         g2.fillText(s.name, Math.max(xa, 0) + 8, top + 9);
         // фейды
         if (cl.fi > 0.01 || cl.fo > 0.01) {
@@ -381,15 +400,18 @@
     drawViz();
     drawEnv(ph);
   }
+  let vizBuf = null, vizIdle = '';
   function drawViz() {
-    const dpr = window.devicePixelRatio || 1, w = viz.clientWidth, h = viz.clientHeight;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = viz.clientWidth, h = viz.clientHeight;
     if (!w) return;
     if (viz.width !== Math.round(w * dpr) || viz.height !== Math.round(h * dpr)) { viz.width = Math.round(w * dpr); viz.height = Math.round(h * dpr); }
-    gv.setTransform(dpr, 0, 0, dpr, 0, 0);
-    gv.clearRect(0, 0, w, h);
     const n = Math.min(64, Math.floor(w / 9)), bw = w / n;
     let data = null;
-    if (playing && analyser) { data = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(data); }
+    if (playing && analyser) { if (!vizBuf || vizBuf.length !== analyser.frequencyBinCount) vizBuf = new Uint8Array(analyser.frequencyBinCount); data = vizBuf; analyser.getByteFrequencyData(data); }
+    else if (vizIdle === w + 'x' + h + 'x' + dpr) return;
+    vizIdle = data ? '' : w + 'x' + h + 'x' + dpr;
+    gv.setTransform(dpr, 0, 0, dpr, 0, 0);
+    gv.clearRect(0, 0, w, h);
     for (let i = 0; i < n; i++) {
       const v = data ? data[Math.min(data.length - 1, Math.floor(i / n * data.length * 0.8))] / 255 : 0.04;
       const bh = Math.max(3, v * (h - 50));
@@ -424,7 +446,7 @@
     if (need > envMax) envMax = need;
   }
   function drawEnv(ph) {
-    const dpr = window.devicePixelRatio || 1, w = envCv.clientWidth;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = envCv.clientWidth;
     if (!w) return;
     if (envCv.width !== Math.round(w * dpr) || envCv.height !== Math.round(ENV_H * dpr)) { envCv.width = Math.round(w * dpr); envCv.height = Math.round(ENV_H * dpr); }
     ge.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -434,7 +456,7 @@
     const info = selInfo();
     if (info) fitEnvMax(info.cl);
     syncEnvUi();
-    ge.font = '11px ' + getComputedStyle(document.body).fontFamily; ge.textBaseline = 'middle';
+    ge.font = '11px ' + ff(); ge.textBaseline = 'middle';
     // уровни 0 / 100 / 200 %
     [[0, '0%'], [1, '100%'], [2, '200%'], [5, '500%'], [10, '1000%']].filter(([g]) => g <= envMax).forEach(([g, lab]) => {
       const y = Math.round(yOf(g)) + 0.5;
@@ -961,7 +983,7 @@
       const dtt = Math.min(40, ts - prev); prev = ts;
       playhead = Math.max(0, playhead + v * dtt);
       v *= Math.exp(-dtt / 350);
-      draw();
+      drawNow();
       if (Math.abs(v * pps) < 0.02 || (playhead <= 0 && v < 0)) { momRaf = 0; return; }
       momRaf = requestAnimationFrame(step);
     };
@@ -1054,6 +1076,7 @@
   $('ed-zout').addEventListener('click', () => zoom(1 / 1.4));
   $('ed-export-open').addEventListener('click', () => { sheet = 'export'; renderSheet(); renderTools(); $('ed-sheet').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   window.addEventListener('resize', draw);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
   window.addEventListener('langchange', () => { $('ed-undo').innerHTML = svg('undo') + '<b>' + t('ed_undo') + '</b>'; $('ed-redo').innerHTML = svg('redo') + '<b>' + t('ed_redo') + '</b>'; renderTools(); renderSheet(); updateBar(); draw(); });
   window.addEventListener('tabshow', (e) => {
     document.body.classList.toggle('ed-wide', e.detail === 'editor');
