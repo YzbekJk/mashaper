@@ -788,6 +788,15 @@
     if (ch.length === 1) ch.push(ch[0].slice());
     return ch;
   }
+  async function openFile(file, title) {
+    if (playing) pause();
+    stopMomentum();
+    if (P.lanes.length) pushUndo();
+    P.lanes = []; P.sources = []; P.selClip = null; playhead = 0; selPt = -1;
+    await addFiles([file]);
+    const s0 = P.sources[0];
+    if (s0 && title) { s0.name = String(title).slice(0, 40); refresh(); }
+  }
   async function addFiles(files) {
     if (busy) return;
     busy = true;
@@ -1152,7 +1161,7 @@
     ['ed-save', 'ed-to-upload', 'ed-to-lib'].forEach((id) => { const b = $(id); if (b) b.disabled = false; });
   }
 
-  self.MashaperEditor = { P, addFiles, split, draw, play, pause, undo, redo, exportBlob, openSheet, setPps: (v) => { pps = v; draw(); }, setPlayhead: (v) => { playhead = v; draw(); }, getPlayhead: () => playhead, setPhysics: (v) => { physics = v; }, matchKey, shift, stretch, source, analyzeSource, envAt, setSelClip: (id) => { P.selClip = id; refresh(); } };
+  self.MashaperEditor = { P, addFiles, openFile, split, draw, play, pause, undo, redo, exportBlob, openSheet, setPps: (v) => { pps = v; draw(); }, setPlayhead: (v) => { playhead = v; draw(); }, getPlayhead: () => playhead, setPhysics: (v) => { physics = v; }, matchKey, shift, stretch, source, analyzeSource, envAt, setSelClip: (id) => { P.selClip = id; refresh(); } };
 
   renderTools(); updateBar();
   if (I18n.apply) I18n.apply();

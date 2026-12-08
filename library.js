@@ -8,7 +8,7 @@
     ru: {
       tab_library: 'Библиотека', lib_title: 'Библиотека', lib_hint: 'Здесь мэшапы, которые вы собрали в редакторе. Они хранятся только в этом браузере: если очистить данные сайта, они пропадут, поэтому важное лучше скачать.',
       lib_empty: 'Пока пусто. Соберите мэшап в редакторе и нажмите «Экспорт»: он появится здесь.',
-      lib_dl: 'Скачать', lib_up: 'В «Загрузить мешап»', lib_rename: 'Переименовать', lib_del: 'Удалить', lib_save: 'Сохранить', lib_cancel: 'Отмена',
+      lib_edit: 'Изменить', lib_edit_fail: 'Редактор не загрузился, обновите страницу.', lib_dl: 'Скачать', lib_up: 'В «Загрузить мешап»', lib_rename: 'Переименовать', lib_del: 'Удалить', lib_save: 'Сохранить', lib_cancel: 'Отмена',
       lib_del_ask: (n) => 'Удалить «' + n + '» из библиотеки?', lib_no_idb: 'Хранилище недоступно (приватный режим?): мэшапы живут только до закрытия страницы.',
       lib_meta: (d, dur, extra, size) => d + ' · ' + dur + (extra ? ' · ' + extra : '') + ' · ' + size,
       lib_from: (n) => 'Из: ' + n, lib_untitled: 'Мэшап',
@@ -16,7 +16,7 @@
     en: {
       tab_library: 'Library', lib_title: 'Library', lib_hint: 'Mashups you built in the editor. They are stored in this browser only: clearing site data removes them, so download the important ones.',
       lib_empty: 'Nothing here yet. Build a mashup in the editor and press “Export”: it will show up here.',
-      lib_dl: 'Download', lib_up: 'To “Upload a mashup”', lib_rename: 'Rename', lib_del: 'Delete', lib_save: 'Save', lib_cancel: 'Cancel',
+      lib_edit: 'Edit', lib_edit_fail: 'The editor did not load, refresh the page.', lib_dl: 'Download', lib_up: 'To “Upload a mashup”', lib_rename: 'Rename', lib_del: 'Delete', lib_save: 'Save', lib_cancel: 'Cancel',
       lib_del_ask: (n) => 'Delete “' + n + '” from the library?', lib_no_idb: 'Storage is unavailable (private mode?): mashups only live until the page is closed.',
       lib_meta: (d, dur, extra, size) => d + ' · ' + dur + (extra ? ' · ' + extra : '') + ' · ' + size,
       lib_from: (n) => 'From: ' + n, lib_untitled: 'Mashup',
@@ -101,6 +101,12 @@
     inp.dispatchEvent(new Event('change', { bubbles: true }));
     location.hash = '#upload';
   }
+  async function editItem(item) {
+    const E = self.MashaperEditor;
+    if (!E || !E.openFile) { window.alert(t('lib_edit_fail')); return; }
+    location.hash = '#editor';
+    await E.openFile(new File([item.blob], safeName(item.title) + '.' + item.ext, { type: item.blob.type }), item.title);
+  }
   async function render() {
     urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
     const box = $('lib-list');
@@ -122,6 +128,7 @@
       const audio = document.createElement('audio'); audio.controls = true; audio.preload = 'metadata'; audio.src = url;
       const acts = document.createElement('div'); acts.className = 'mcard-actions';
       const dl = document.createElement('a'); dl.className = 'btn small'; dl.href = url; dl.download = safeName(it.title) + '.' + it.ext; dl.textContent = t('lib_dl');
+      const ed = document.createElement('button'); ed.type = 'button'; ed.className = 'btn small primary'; ed.textContent = t('lib_edit'); ed.addEventListener('click', () => editItem(it));
       const up = document.createElement('button'); up.type = 'button'; up.className = 'btn small'; up.textContent = t('lib_up'); up.addEventListener('click', () => sendToUpload(it));
       const rn = document.createElement('button'); rn.type = 'button'; rn.className = 'btn small'; rn.textContent = t('lib_rename');
       rn.addEventListener('click', () => {
@@ -135,7 +142,7 @@
       });
       const del = document.createElement('button'); del.type = 'button'; del.className = 'btn small danger'; del.textContent = t('lib_del');
       del.addEventListener('click', async () => { if (window.confirm(t('lib_del_ask', it.title))) { await remove(it.id); render(); } });
-      acts.append(dl, up, rn, del);
+      acts.append(ed, dl, up, rn, del);
       card.append(top, meta, from, audio, acts);
       box.appendChild(card);
     });
