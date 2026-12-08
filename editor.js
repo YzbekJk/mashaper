@@ -285,7 +285,7 @@
   function sizeCanvas() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = canvas.clientWidth, rows = Math.max(3, P.lanes.length + 1), h = RULER + rows * LANE;
-    canvas.style.height = h + 'px';
+    if (canvas._h !== h) { canvas._h = h; canvas.style.height = h + 'px'; }
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     g2.setTransform(dpr, 0, 0, dpr, 0, 0);
     return { w, h };
@@ -397,10 +397,11 @@
     g2.fillStyle = C.fg; g2.beginPath(); g2.moveTo(cx - 6, 0); g2.lineTo(cx + 6, 0); g2.lineTo(cx, 9); g2.fill();
     playhead = keep;
     $('ed-time').textContent = t('ed_tt', fmt(ph), fmt(projectEnd()));
-    drawViz();
+    const nowT = performance.now();
+    if (!playing || nowT - lastViz > 32) { lastViz = nowT; drawViz(); }
     drawEnv(ph);
   }
-  let vizBuf = null, vizIdle = '';
+  let vizBuf = null, vizIdle = '', lastViz = 0;
   function drawViz() {
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = viz.clientWidth, h = viz.clientHeight;
     if (!w) return;
