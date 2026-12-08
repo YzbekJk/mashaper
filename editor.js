@@ -12,7 +12,7 @@
       ed_hint: 'Тяните таймлайн, чтобы двигать курсор. Коснитесь клипа, чтобы выбрать его: потом его можно двигать (в том числе на другую дорожку) и обрезать за края. Щипок или Ctrl+колесо: масштаб. Пробел: плей, S: разрезать, Delete: удалить, Ctrl+Z: отмена.',
       ed_empty: 'Добавьте звук: каждый файл станет клипом на таймлайне.',
       ed_title_lbl: 'Название мэшапа', ed_to_lib_chk: 'Сохранять в библиотеку', ed_to_lib: 'В библиотеку', ed_saved_lib: 'Сохранено в библиотеку.',
-      ed_env_title: 'Громкость', ed_env_hint: 'Выберите клип, чтобы менять громкость по точкам.', ed_env_add: '+ Точка', ed_env_del: 'Удалить точку', ed_env_reset: 'Сбросить', ed_env_step: 'Ступенями', ed_undo: 'Назад', ed_redo: 'Вперёд', ed_physics: 'Физика прокрутки (инерция)', ed_on: 'Вкл', ed_off: 'Выкл', ed_env_limit: 'Лимит',
+      ed_env_title: 'Громкость', ed_env_hint: 'Выберите клип, чтобы менять громкость по точкам.', ed_env_add: '+ Точка', ed_env_del: 'Удалить точку', ed_env_reset: 'Сбросить', ed_env_step: 'Ступенями', ed_lib_noproj: 'Мэшап сохранён, но дорожки не поместились в хранилище браузера: при изменении он откроется цельным.', ed_replace_lib: 'Обновить этот мэшап в библиотеке (а не создавать новый)', ed_undo: 'Назад', ed_redo: 'Вперёд', ed_physics: 'Физика прокрутки (инерция)', ed_on: 'Вкл', ed_off: 'Выкл', ed_env_limit: 'Лимит',
       ed_t_add: 'Добавить', ed_t_project: 'Проект', ed_t_export: 'Экспорт', ed_t_back: 'Назад', ed_t_split: 'Разрезать', ed_t_vol: 'Громкость', ed_t_fade: 'Плавность', ed_t_speed: 'Темп', ed_t_pitch: 'Питч', ed_t_dup: 'Копия', ed_t_del: 'Удалить',
       ed_mute: 'Заглушить дорожку', ed_sh_close: 'Закрыть',
       ed_vol: 'Громкость клипа', ed_fi: 'Нарастание', ed_fo: 'Затухание',
@@ -34,7 +34,7 @@
       ed_hint: 'Drag the timeline to move the cursor. Tap a clip to select it: then move it (also to another track) and trim by the edges. Pinch or Ctrl+wheel: zoom. Space: play, S: split, Delete: remove, Ctrl+Z: undo.',
       ed_empty: 'Add audio: each file becomes a clip on the timeline.',
       ed_title_lbl: 'Mashup title', ed_to_lib_chk: 'Save to the library', ed_to_lib: 'To the library', ed_saved_lib: 'Saved to the library.',
-      ed_env_title: 'Volume', ed_env_hint: 'Select a clip to shape its volume with points.', ed_env_add: '+ Point', ed_env_del: 'Delete point', ed_env_reset: 'Reset', ed_env_step: 'Steps', ed_undo: 'Undo', ed_redo: 'Redo', ed_physics: 'Scroll physics (inertia)', ed_on: 'On', ed_off: 'Off', ed_env_limit: 'Limit',
+      ed_env_title: 'Volume', ed_env_hint: 'Select a clip to shape its volume with points.', ed_env_add: '+ Point', ed_env_del: 'Delete point', ed_env_reset: 'Reset', ed_env_step: 'Steps', ed_lib_noproj: 'Saved, but the tracks did not fit into browser storage: it will open as a single clip.', ed_replace_lib: 'Update this mashup in the library (instead of a new one)', ed_undo: 'Undo', ed_redo: 'Redo', ed_physics: 'Scroll physics (inertia)', ed_on: 'On', ed_off: 'Off', ed_env_limit: 'Limit',
       ed_t_add: 'Add', ed_t_project: 'Project', ed_t_export: 'Export', ed_t_back: 'Back', ed_t_split: 'Split', ed_t_vol: 'Volume', ed_t_fade: 'Fade', ed_t_speed: 'Tempo', ed_t_pitch: 'Pitch', ed_t_dup: 'Copy', ed_t_del: 'Delete',
       ed_mute: 'Mute track', ed_sh_close: 'Close',
       ed_vol: 'Clip volume', ed_fi: 'Fade in', ed_fo: 'Fade out',
@@ -738,6 +738,11 @@
       const lk = el('label', 'ce-check', '<input type="checkbox" id="ed-lib"> <span>' + t('ed_to_lib_chk') + '</span>');
       lk.querySelector('input').checked = exportLib; lk.querySelector('input').addEventListener('change', (e) => { exportLib = e.target.checked; });
       g.append(tr, r, ck, lk);
+      if (editingLib) {
+        const rl = el('label', 'ce-check', '<input type="checkbox" id="ed-replace"> <span>' + t('ed_replace_lib') + '</span>');
+        rl.querySelector('input').checked = exportReplace; rl.querySelector('input').addEventListener('change', (e) => { exportReplace = e.target.checked; });
+        g.appendChild(rl);
+      }
       const btns = el('div', 'ce-btns');
       const dl = el('button', 'ce-btn main', t('ed_save')); dl.type = 'button'; dl.id = 'ed-save'; dl.addEventListener('click', () => exportRun('download'));
       const up = el('button', 'ce-btn', t('ed_to_upload')); up.type = 'button'; up.id = 'ed-to-upload'; up.addEventListener('click', () => exportRun('upload'));
@@ -760,6 +765,7 @@
     });
     return b;
   }
+  let editingLib = null, exportReplace = true;
   let exportFmt = 'mp3', exportNorm = true, exportLib = true, titleManual = false, titleText = '';
   function autoTitle() {
     const items = [];
@@ -787,6 +793,40 @@
     for (let i = 0; i < Math.min(2, buf.numberOfChannels); i++) ch.push(new Float32Array(buf.getChannelData(i)));
     if (ch.length === 1) ch.push(ch[0].slice());
     return ch;
+  }
+  const own = (x) => (x.byteLength === x.buffer.byteLength ? x : x.slice());
+  function projectData() {
+    const used = new Set();
+    P.lanes.forEach((l) => l.clips.forEach((c) => used.add(c.src)));
+    return {
+      v: 1, sr: SR, uid, bpm: P.bpm, grid: P.grid, keyTonic: P.keyTonic, keyMode: P.keyMode, cents: P.cents, master: P.master,
+      sources: P.sources.filter((s) => used.has(s.id)).map((s) => {
+        const ch = s.buf.ch.map(own);
+        const same = !s.orig || s.orig.ch === s.buf.ch;
+        return { id: s.id, name: s.name, hue: s.hue, ch, orig: same ? null : s.orig.ch.map(own), speed: s.speed, semis: s.semis, info: s.info ? Object.assign({}, s.info) : null };
+      }),
+      lanes: P.lanes.map((l) => ({ id: l.id, mute: l.mute, clips: l.clips.map(cloneClip) })),
+    };
+  }
+  function fixSr(ch, from) {
+    if (!from || from === SR) return ch;
+    return ch.map((x) => Dsp.resample(x, from / SR));
+  }
+  function openProject(d, title) {
+    if (playing) pause();
+    stopMomentum();
+    if (P.lanes.length) pushUndo();
+    P.bpm = d.bpm; P.grid = d.grid; P.keyTonic = d.keyTonic; P.keyMode = d.keyMode; P.cents = d.cents; P.master = d.master;
+    P.sources = d.sources.map((s) => {
+      const ch = fixSr(s.ch, d.sr);
+      const orig = s.orig ? fixSr(s.orig, d.sr) : ch;
+      return { id: s.id, name: s.name, hue: s.hue, buf: { ch }, peaks: makePeaks(ch), ab: null, orig: { ch: orig }, speed: s.speed, semis: s.semis, info: s.info };
+    });
+    P.lanes = d.lanes.map((l) => ({ id: l.id, mute: l.mute, clips: l.clips.map(cloneClip) }));
+    uid = Math.max(d.uid || 1, uid);
+    P.selClip = null; playhead = 0; selPt = -1;
+    if (title) { titleText = title; titleManual = true; }
+    refresh(); renderSheet(); updateBar();
   }
   async function openFile(file, title) {
     if (playing) pause();
@@ -1142,7 +1182,12 @@
         const srcNames = []; const used = new Set();
         P.lanes.forEach((l) => l.clips.forEach((c) => { used.add(c.src); }));
         P.sources.forEach((s) => { if (used.has(s.id)) srcNames.push(s.name); });
-        await self.MashaperLibrary.add({ title, blob, ext, duration, bpm: P.bpm, key: P.keyTonic >= 0 ? A.keyName({ tonic: P.keyTonic, mode: P.keyMode }) : '', sources: srcNames });
+        const rec = { title, blob, ext, duration, bpm: P.bpm, key: P.keyTonic >= 0 ? A.keyName({ tonic: P.keyTonic, mode: P.keyMode }) : '', sources: srcNames, project: projectData() };
+        const L = self.MashaperLibrary;
+        const save = async (r) => {
+          if (editingLib && exportReplace && L.put) { r.id = editingLib.id; r.created = editingLib.created; await L.put(r); } else { const id = await L.add(r); editingLib = { id, created: r.created }; }
+        };
+        try { await save(rec); } catch (e) { delete rec.project; await save(rec); setStatus(t('ed_lib_noproj'), 'bad'); throw new Error(t('ed_lib_noproj')); }
         setStatus(t('ed_saved_lib'), 'ok');
       }
       if (kind === 'library') { /* только сохранение */ } else if (kind === 'download') {
@@ -1161,7 +1206,7 @@
     ['ed-save', 'ed-to-upload', 'ed-to-lib'].forEach((id) => { const b = $(id); if (b) b.disabled = false; });
   }
 
-  self.MashaperEditor = { P, addFiles, openFile, split, draw, play, pause, undo, redo, exportBlob, openSheet, setPps: (v) => { pps = v; draw(); }, setPlayhead: (v) => { playhead = v; draw(); }, getPlayhead: () => playhead, setPhysics: (v) => { physics = v; }, matchKey, shift, stretch, source, analyzeSource, envAt, setSelClip: (id) => { P.selClip = id; refresh(); } };
+  self.MashaperEditor = { P, addFiles, openFile, openProject, setEditing: (x) => { editingLib = x; exportReplace = true; }, split, draw, play, pause, undo, redo, exportBlob, openSheet, setPps: (v) => { pps = v; draw(); }, setPlayhead: (v) => { playhead = v; draw(); }, getPlayhead: () => playhead, setPhysics: (v) => { physics = v; }, matchKey, shift, stretch, source, analyzeSource, envAt, setSelClip: (id) => { P.selClip = id; refresh(); } };
 
   renderTools(); updateBar();
   if (I18n.apply) I18n.apply();

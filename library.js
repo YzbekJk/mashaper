@@ -8,7 +8,7 @@
     ru: {
       tab_library: 'Библиотека', lib_title: 'Библиотека', lib_hint: 'Здесь мэшапы, которые вы собрали в редакторе. Они хранятся только в этом браузере: если очистить данные сайта, они пропадут, поэтому важное лучше скачать.',
       lib_empty: 'Пока пусто. Соберите мэшап в редакторе и нажмите «Экспорт»: он появится здесь.',
-      lib_edit: 'Изменить', lib_edit_fail: 'Редактор не загрузился, обновите страницу.', lib_dl: 'Скачать', lib_up: 'В «Загрузить мешап»', lib_rename: 'Переименовать', lib_del: 'Удалить', lib_save: 'Сохранить', lib_cancel: 'Отмена',
+      lib_tracks: 'все дорожки', lib_edit: 'Изменить', lib_edit_fail: 'Редактор не загрузился, обновите страницу.', lib_dl: 'Скачать', lib_up: 'В «Загрузить мешап»', lib_rename: 'Переименовать', lib_del: 'Удалить', lib_save: 'Сохранить', lib_cancel: 'Отмена',
       lib_del_ask: (n) => 'Удалить «' + n + '» из библиотеки?', lib_no_idb: 'Хранилище недоступно (приватный режим?): мэшапы живут только до закрытия страницы.',
       lib_meta: (d, dur, extra, size) => d + ' · ' + dur + (extra ? ' · ' + extra : '') + ' · ' + size,
       lib_from: (n) => 'Из: ' + n, lib_untitled: 'Мэшап',
@@ -16,7 +16,7 @@
     en: {
       tab_library: 'Library', lib_title: 'Library', lib_hint: 'Mashups you built in the editor. They are stored in this browser only: clearing site data removes them, so download the important ones.',
       lib_empty: 'Nothing here yet. Build a mashup in the editor and press “Export”: it will show up here.',
-      lib_edit: 'Edit', lib_edit_fail: 'The editor did not load, refresh the page.', lib_dl: 'Download', lib_up: 'To “Upload a mashup”', lib_rename: 'Rename', lib_del: 'Delete', lib_save: 'Save', lib_cancel: 'Cancel',
+      lib_tracks: 'all tracks', lib_edit: 'Edit', lib_edit_fail: 'The editor did not load, refresh the page.', lib_dl: 'Download', lib_up: 'To “Upload a mashup”', lib_rename: 'Rename', lib_del: 'Delete', lib_save: 'Save', lib_cancel: 'Cancel',
       lib_del_ask: (n) => 'Delete “' + n + '” from the library?', lib_no_idb: 'Storage is unavailable (private mode?): mashups only live until the page is closed.',
       lib_meta: (d, dur, extra, size) => d + ' · ' + dur + (extra ? ' · ' + extra : '') + ' · ' + size,
       lib_from: (n) => 'From: ' + n, lib_untitled: 'Mashup',
@@ -105,6 +105,8 @@
     const E = self.MashaperEditor;
     if (!E || !E.openFile) { window.alert(t('lib_edit_fail')); return; }
     location.hash = '#editor';
+    if (E.setEditing) E.setEditing({ id: item.id, created: item.created });
+    if (item.project && E.openProject) { E.openProject(item.project, item.title); return; }
     await E.openFile(new File([item.blob], safeName(item.title) + '.' + item.ext, { type: item.blob.type }), item.title);
   }
   async function render() {
@@ -123,7 +125,7 @@
       const meta = document.createElement('p'); meta.className = 'when';
       const extra = [it.bpm ? +it.bpm.toFixed(1) + ' BPM' : '', it.key || ''].filter(Boolean).join(' · ');
       meta.textContent = t('lib_meta', new Date(it.created).toLocaleString(I18n.lang === 'en' ? 'en' : 'ru'), fmtDur(it.duration || 0), extra, fmtSize(it.blob.size));
-      const from = document.createElement('p'); from.className = 'when'; from.textContent = (it.sources && it.sources.length) ? t('lib_from', it.sources.join(', ')) : '';
+      const from = document.createElement('p'); from.className = 'when'; from.textContent = ((it.sources && it.sources.length) ? t('lib_from', it.sources.join(', ')) : '') + (it.project ? ' · ' + t('lib_tracks') + ' (' + it.project.lanes.length + ')' : '');
       const url = URL.createObjectURL(it.blob); urls.push(url);
       const audio = document.createElement('audio'); audio.controls = true; audio.preload = 'metadata'; audio.src = url;
       const acts = document.createElement('div'); acts.className = 'mcard-actions';
@@ -150,6 +152,6 @@
   window.addEventListener('tabshow', (e) => { if (e.detail === 'library') render(); });
   window.addEventListener('langchange', () => { if (!$('tab-library').hidden) render(); });
 
-  self.MashaperLibrary = { cleanName, titleFor, add, list, remove, safeName, render };
+  self.MashaperLibrary = { cleanName, titleFor, put, add, list, remove, safeName, render };
   if (I18n.apply) I18n.apply();
 })();
