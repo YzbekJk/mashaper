@@ -678,6 +678,11 @@
     return 0;
   }
 
+  // Минор и мажор совмещаются через относительные тональности (A minor ↔ C major: те же ноты).
+  function alignTonic(src, tgt) {
+    if (src.mode === tgt.mode) return tgt.tonic;
+    return src.mode === 'minor' ? (tgt.tonic + 9) % 12 : (tgt.tonic + 3) % 12;
+  }
   function keyName(k) { return NOTE_NAMES[k.tonic] + ' ' + k.mode; }
 
   const CLOSE_MARGIN = 0.04;
@@ -725,15 +730,9 @@
         : (gk.keyless && rk.keyless ? 'У обеих песен нет тональности' : gk.keyless ? 'У GD Song нет тональности' : 'У обычной песни нет тональности');
       keyNote = en ? who + ', leaving the pitch as is.' : who + ', питч не меняю.';
     } else {
-      if (gk.mode !== rk.mode) {
-        const mode = (m) => en ? m : (m === 'minor' ? 'минор' : 'мажор');
-        return {
-          error: en
-            ? 'Error: the GD Song is ' + gk.mode + ' (' + keyName(gk) + ') but the regular song is ' + rk.mode + ' (' + keyName(rk) + '). These songs cannot be matched.'
-            : 'Ошибка: у GD Song ' + mode(gk.mode) + ' (' + keyName(gk) + '), а у обычной песни ' + mode(rk.mode) + ' (' + keyName(rk) + '). Такие песни не подгоняются.',
-        };
-      }
-      let d = (((rk.tonic - gk.tonic) % 12) + 12) % 12;
+      const mixed = gk.mode !== rk.mode;
+      const rTon = alignTonic(gk, rk);
+      let d = (((rTon - gk.tonic) % 12) + 12) % 12;
       if (d > 6) d -= 12;
       const gc = useCents ? songCents(gd) : 0, rc = useCents ? songCents(reg) : 0;
       let dc = rc - gc;
@@ -753,13 +752,16 @@
         ? (en ? ' Tuning: GD Song ' + fmtC(gc) + ', regular song ' + fmtC(rc) + ' cents.'
               : ' Строй: GD Song ' + fmtC(gc) + ', обычная песня ' + fmtC(rc) + ' ' + centsWord(rc, 'ru') + '.')
         : '';
-      keyNote = total === 0
+      const tgtName = mixed ? keyName({ tonic: rTon, mode: gk.mode }) : keyName(rk);
+      keyNote = mixed && total === 0
+        ? (en ? 'Minor and major go together: ' + keyName(gk) + ' and ' + keyName(rk) + ' share the same notes, leaving the pitch as is.' : 'Минор и мажор совмещаются: ' + keyName(gk) + ' и ' + keyName(rk) + ' — одни и те же ноты, питч не меняю.')
+        : total === 0
         ? (en ? 'The key already matches (' + keyName(rk) + '), leaving the pitch as is.' : 'Тональность уже совпадает (' + keyName(rk) + '), питч не меняю.')
         : (d === 0 && dc !== 0
           ? (en ? 'The key matches (' + keyName(rk) + '), but the tuning differs: GD Song ' : 'Тональность совпадает (' + keyName(rk) + '), но строй разный: GD Song ')
             + (en ? fmtC(gc) + ', regular song ' + fmtC(rc) + ' cents → ' + semis(total, 'en') + ' (' + fmtC(dc) + ' cents).'
                   : fmtC(gc) + ', обычная песня ' + fmtC(rc) + ' ' + centsWord(rc, 'ru') + ' → ' + semis(total) + ' (' + fmtC(dc) + ' ' + centsWord(dc, 'ru') + ').')
-          : 'GD Song: ' + keyName(gk) + ' → ' + keyName(rk) + ' (' + semis(total, en ? 'en' : 'ru') + ').' + tun);
+          : 'GD Song: ' + keyName(gk) + ' → ' + tgtName + (mixed ? (en ? ' (relative key of ' : ' (относительная к ') + keyName(rk) + ')' : '') + ' (' + semis(total, en ? 'en' : 'ru') + ').' + tun);
     }
 
     // Темп: 65 и 130 считаются одним и тем же, поэтому сравниваем с точностью до октавы.
@@ -818,7 +820,7 @@
     return { overLimit, semitones, tempoFactor: mainF.factor, tempoVariants, keyNote, tempoNote, warnings };
   }
 
-  const api = { octaveSame, semis, songCents, TUNING_CONF_MIN, NOTE_NAMES, fft, toMono, detectKey, analyzeKey, detectBpm, detectTempoChanges, analyzeTempo, resolveKey, effectiveBpm, plan, keyName };
+  const api = { octaveSame, semis, songCents, TUNING_CONF_MIN, NOTE_NAMES, fft, toMono, detectKey, analyzeKey, detectBpm, detectTempoChanges, analyzeTempo, resolveKey, effectiveBpm, plan, keyName, alignTonic };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MashaperAnalysis = api;
 })(typeof self !== 'undefined' ? self : this);

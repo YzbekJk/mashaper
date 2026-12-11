@@ -1102,13 +1102,13 @@
     if (!s.info || !s.info.key) await analyzeSource(s);
     const k = s.info.key, bpm0 = s.info.bpm;
     if (s.info.keyless) { setStatus(t('ed_keyless_track'), 'bad'); return; }
-    if (k.mode !== P.keyMode) { setStatus(t('ed_mode_mismatch') + A.keyName(k) + '.', 'bad'); return; }
-    let d = ((P.keyTonic - k.tonic) % 12 + 12) % 12;
+    const tTon = A.alignTonic(k, { tonic: P.keyTonic, mode: P.keyMode });
+    let d = ((tTon - k.tonic) % 12 + 12) % 12;
     if (d > 6) d -= 12;
     const semis = d + ((+P.cents || 0) - (s.info.cents || 0)) / 100;
     if (Math.abs(semis) < 0.005) { setStatus(t('ed_done'), 'ok'); return; }
     await shift(s, semis);
-    s.info = { key: { tonic: P.keyTonic, mode: P.keyMode, score: k.score }, keyless: false, cents: +P.cents || 0, bpm: bpm0 };
+    s.info = { key: { tonic: tTon, mode: k.mode, score: k.score }, keyless: false, cents: +P.cents || 0, bpm: bpm0 };
   }
 
   // ---------- кнопки, клавиши ----------

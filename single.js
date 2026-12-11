@@ -22,6 +22,7 @@
       one_bad_bpm: 'BPM должен быть числом от 30 до 300.',
       one_key_note: (a, b, s) => 'Тональность: ' + a + ' → ' + b + ' (' + s + ').',
       one_key_same: (k) => 'Тональность уже совпадает (' + k + '), питч не меняю.',
+      one_key_rel: (a, b) => 'Минор и мажор совмещаются: ' + a + ' и ' + b + ' — одни и те же ноты, питч не меняю.',
       one_bpm_note: (a, b, p, dir) => 'BPM: ' + a + ' → ' + b + ' (' + dir + ' на ' + p + '%).',
       one_bpm_same: (b) => 'Темп уже совпадает (' + b + ' BPM), темп не меняю.',
       one_faster: 'быстрее', one_slower: 'медленнее',
@@ -43,6 +44,7 @@
       one_bad_bpm: 'BPM must be a number from 30 to 300.',
       one_key_note: (a, b, s) => 'Key: ' + a + ' → ' + b + ' (' + s + ').',
       one_key_same: (k) => 'The key already matches (' + k + '), leaving the pitch as is.',
+      one_key_rel: (a, b) => 'Minor and major go together: ' + a + ' and ' + b + ' share the same notes, leaving the pitch as is.',
       one_bpm_note: (a, b, p, dir) => 'BPM: ' + a + ' → ' + b + ' (' + dir + ' by ' + p + '%).',
       one_bpm_same: (b) => 'The tempo already matches (' + b + ' BPM), leaving it as is.',
       one_faster: 'faster', one_slower: 'slower',
@@ -154,11 +156,12 @@
         src = { tonic: r.tonic, mode: r.mode };
       } else if (sv === 'none') return { error: t('one_src_keyless') };
       else src = parseKey(sv);
-      if (src.mode !== target.mode) return { error: t('one_mismatch', A.keyName(src), A.keyName(target)) };
       const cs = $('scents-one').value.trim(), ct = $('tcents-one').value.trim();
       const sc = cs !== '' && isFinite(num(cs)) ? clampC(num(cs)) : (sv === 'auto' ? A.songCents({ key: song.key }) : 0);
       const tcc = ct !== '' && isFinite(num(ct)) ? clampC(num(ct)) : 0;
-      let d = (((target.tonic - src.tonic) % 12) + 12) % 12;
+      const mixed = src.mode !== target.mode;
+      const tTon = A.alignTonic(src, target);
+      let d = (((tTon - src.tonic) % 12) + 12) % 12;
       if (d > 6) d -= 12;
       let dc = tcc - sc;
       if (Math.abs(dc) < 5) dc = 0;
@@ -166,8 +169,9 @@
       if (total > 6) total -= 12; else if (total < -6) total += 12;
       total = Math.round(total * 100) / 100;
       out.semis = total;
-      out.notes.push(total === 0 ? t('one_key_same', A.keyName(target))
-        : t('one_key_note', A.keyName(src), A.keyName(target), A.semis(total, I18n.lang)));
+      const tName = mixed ? A.keyName({ tonic: tTon, mode: src.mode }) + (I18n.lang === 'en' ? ' (relative key of ' : ' (относительная к ') + A.keyName(target) + ')' : A.keyName(target);
+      out.notes.push(total === 0 ? t(mixed ? 'one_key_rel' : 'one_key_same', mixed ? A.keyName(src) : A.keyName(target), A.keyName(target))
+        : t('one_key_note', A.keyName(src), tName, A.semis(total, I18n.lang)));
     }
     if (tbRaw) {
       const tb = num(tbRaw);
